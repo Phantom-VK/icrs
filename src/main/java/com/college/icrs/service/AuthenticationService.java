@@ -20,13 +20,15 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
-import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class AuthenticationService {
+
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -138,7 +140,7 @@ public class AuthenticationService {
     }
 
     private String generateVerificationCode() {
-        int code = ThreadLocalRandom.current().nextInt(100000, 1_000_000);
+        int code = SECURE_RANDOM.nextInt(100000, 1_000_000);
         return String.valueOf(code);
     }
 }

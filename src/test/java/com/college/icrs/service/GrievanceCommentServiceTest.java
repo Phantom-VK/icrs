@@ -1,6 +1,8 @@
 package com.college.icrs.service;
 
+import com.college.icrs.dto.CommentResponseDTO;
 import com.college.icrs.exception.ResourceNotFoundException;
+import com.college.icrs.model.Category;
 import com.college.icrs.model.Comment;
 import com.college.icrs.model.Grievance;
 import com.college.icrs.model.Role;
@@ -14,8 +16,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.util.List;
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -79,6 +83,48 @@ class GrievanceCommentServiceTest {
 
         assertThatThrownBy(() -> service.addComment(grievance, "missing@college.edu", "Hello"))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void hidesTheStudentFromStaffOnHiddenIdentityCases() {
+        User student = user(1L, "student@college.edu", "Student", Role.STUDENT);
+        User faculty = user(2L, "faculty@college.edu", "Faculty", Role.FACULTY);
+        Grievance grievance = hiddenIdentity(grievance(student, faculty, Status.IN_PROGRESS));
+        when(userRepository.findByEmail(faculty.getEmail())).thenReturn(Optional.of(faculty));
+        when(commentRepository.findByGrievanceIdOrderByCreatedAtAsc(44L))
+                .thenReturn(List.of(comment(student), comment(faculty)));
+
+        List<CommentResponseDTO> comments = service.getComments(grievance, faculty.getEmail());
+
+        assertThat(comments.get(0).getAuthorName()).isEqualTo("Student (identity hidden)");
+        assertThat(comments.get(0).getAuthorEmail()).isNull();
+        assertThat(comments.get(1).getAuthorEmail()).isEqualTo(faculty.getEmail());
+    }
+
+    @Test
+    void showsStudentsTheirOwnCommentsOnHiddenIdentityCases() {
+        User student = user(1L, "student@college.edu", "Student", Role.STUDENT);
+        Grievance grievance = hiddenIdentity(grievance(student, null, Status.IN_PROGRESS));
+        when(userRepository.findByEmail(student.getEmail())).thenReturn(Optional.of(student));
+        when(commentRepository.findByGrievanceIdOrderByCreatedAtAsc(44L)).thenReturn(List.of(comment(student)));
+
+        assertThat(service.getComments(grievance, student.getEmail()).getFirst().getAuthorEmail())
+                .isEqualTo(student.getEmail());
+    }
+
+    private Grievance hiddenIdentity(Grievance grievance) {
+        Category category = new Category();
+        category.setName("Harassment / PoSH");
+        category.setHideIdentity(true);
+        grievance.setCategory(category);
+        return grievance;
+    }
+
+    private Comment comment(User author) {
+        Comment comment = new Comment();
+        comment.setAuthor(author);
+        comment.setBody("Text");
+        return comment;
     }
 
     private User user(Long id, String email, String username, Role role) {

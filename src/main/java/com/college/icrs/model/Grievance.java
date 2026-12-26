@@ -96,4 +96,12 @@ public class Grievance {
     @OneToMany(mappedBy = "grievance", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<StatusHistory> statusHistory = new ArrayList<>();
 
+    public boolean confidential() {
+        return category != null && category.confidential();
+    }
+
+    public boolean hidesStudentIdentity() {
+        return category != null && category.hidesIdentity();
+    }
+
 }

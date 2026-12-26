@@ -57,7 +57,7 @@ public class GrievanceController {
                 "assignedTo", createdGrievance.getAssignedTo() != null ? createdGrievance.getAssignedTo().getEmail() : null));
 
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(grievanceMapper.toDTO(createdGrievance));
+                .body(grievanceMapper.toStudentDTO(createdGrievance));
     }
 
     /** Get all grievances (Faculty/Admin) */
@@ -74,7 +74,7 @@ public class GrievanceController {
 
         Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection, sortBy));
         Page<Grievance> grievances = grievanceService.getAllGrievances(pageable);
-        return ResponseEntity.ok(grievances.map(g -> grievanceMapper.toDTO(g, true)));
+        return ResponseEntity.ok(grievances.map(grievanceMapper::toStaffDTO));
     }
 
     /** Get specific grievance by ID */
@@ -82,7 +82,7 @@ public class GrievanceController {
     @PreAuthorize("hasAnyRole('FACULTY','ADMIN')")
     public ResponseEntity<GrievanceResponseDTO> getGrievanceById(@PathVariable Long id) {
         Grievance grievance = grievanceService.getGrievanceById(id);
-        return ResponseEntity.ok(grievanceMapper.toDTO(grievance, true));
+        return ResponseEntity.ok(grievanceMapper.toStaffDTO(grievance));
     }
 
     /** Update grievance (Faculty/Admin) */
@@ -94,7 +94,7 @@ public class GrievanceController {
 
         Grievance grievance = grievanceRequestAssembler.toEntity(grievanceDTO);
         Grievance updated = grievanceService.updateGrievance(id, grievance);
-        return ResponseEntity.ok(grievanceMapper.toDTO(updated));
+        return ResponseEntity.ok(grievanceMapper.toStaffDTO(updated));
     }
 
     /** Delete grievance (Admin only) */
@@ -109,8 +109,12 @@ public class GrievanceController {
     @GetMapping("/student/{studentId}")
     @PreAuthorize("hasAnyRole('FACULTY','ADMIN')")
     public ResponseEntity<List<GrievanceResponseDTO>> getGrievancesByStudent(@PathVariable Long studentId) {
-        List<Grievance> grievances = grievanceService.getGrievancesByStudent(studentId);
-        return ResponseEntity.ok(toMaskedDtoList(grievances));
+        // Listing a hidden-identity case under a student id would reveal who filed it.
+        List<GrievanceResponseDTO> grievances = grievanceService.getGrievancesByStudent(studentId).stream()
+                .filter(grievance -> !grievance.hidesStudentIdentity())
+                .map(grievanceMapper::toStaffDTO)
+                .toList();
+        return ResponseEntity.ok(grievances);
     }
 
     /** Get grievances for the logged-in student (via JWT) */
@@ -119,7 +123,7 @@ public class GrievanceController {
     public ResponseEntity<List<GrievanceResponseDTO>> getMyGrievances(Authentication authentication) {
         User user = currentUserResolver.requireAuthenticatedUser(authentication);
         List<Grievance> grievances = grievanceService.getGrievancesByStudent(user.getId());
-        return ResponseEntity.ok(grievanceMapper.toDTOList(grievances));
+        return ResponseEntity.ok(grievanceMapper.toStudentDTOList(grievances));
     }
 
     /** Get grievances filtered by status (Faculty/Admin) */
@@ -132,7 +136,7 @@ public class GrievanceController {
 
         Pageable pageable = PageRequest.of(page, size);
         Page<Grievance> grievances = grievanceService.getGrievancesByStatus(status, pageable);
-        return ResponseEntity.ok(grievances.map(g -> grievanceMapper.toDTO(g, true)));
+        return ResponseEntity.ok(grievances.map(grievanceMapper::toStaffDTO));
     }
 
     /** Assign grievance to a faculty member */
@@ -143,7 +147,7 @@ public class GrievanceController {
             @RequestParam Long facultyId) {
 
         Grievance updated = grievanceService.assignGrievanceToFaculty(id, facultyId);
-        return ResponseEntity.ok(grievanceMapper.toDTO(updated));
+        return ResponseEntity.ok(grievanceMapper.toStaffDTO(updated));
     }
 
     /** Update grievance status */
@@ -155,7 +159,7 @@ public class GrievanceController {
         log.info(IcrsLog.event("grievance.status.update.request", "grievanceId", id, "status", status));
 
         Grievance updated = grievanceService.updateGrievanceStatus(id, status);
-        return ResponseEntity.ok(grievanceMapper.toDTO(updated));
+        return ResponseEntity.ok(grievanceMapper.toStaffDTO(updated));
     }
 
     /** Get grievance statistics */
@@ -189,11 +193,5 @@ public class GrievanceController {
         String email = currentUserResolver.requireAuthenticatedEmail(authentication);
         List<CommentResponseDTO> comments = grievanceService.getComments(id, email);
         return ResponseEntity.ok(comments);
-    }
-
-    private List<GrievanceResponseDTO> toMaskedDtoList(List<Grievance> grievances) {
-        return grievances.stream()
-                .map(grievance -> grievanceMapper.toDTO(grievance, true))
-                .toList();
     }
 }

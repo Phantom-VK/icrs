@@ -74,10 +74,24 @@ public class GrievanceCommentService {
             throw new ForbiddenOperationException("Students can only view their own grievances.");
         }
 
+        boolean maskStudent = requester.getRole() != Role.STUDENT && grievance.hidesStudentIdentity();
         return commentRepository.findByGrievanceIdOrderByCreatedAtAsc(grievance.getId())
                 .stream()
-                .map(this::toCommentResponse)
+                .map(comment -> maskStudent && writtenByStudent(grievance, comment.getAuthor())
+                        ? anonymised(toCommentResponse(comment))
+                        : toCommentResponse(comment))
                 .toList();
+    }
+
+    private boolean writtenByStudent(Grievance grievance, User author) {
+        return author != null && grievance.getStudent() != null
+                && author.getId().equals(grievance.getStudent().getId());
+    }
+
+    private CommentResponseDTO anonymised(CommentResponseDTO dto) {
+        dto.setAuthorName("Student (identity hidden)");
+        dto.setAuthorEmail(null);
+        return dto;
     }
 
     private void validateCommentAuthor(Grievance grievance, User author) {

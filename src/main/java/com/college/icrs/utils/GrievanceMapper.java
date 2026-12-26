@@ -4,11 +4,10 @@ import com.college.icrs.dto.GrievanceRequestDTO;
 import com.college.icrs.dto.GrievanceResponseDTO;
 import com.college.icrs.model.Grievance;
 import com.college.icrs.model.StatusHistory;
-import org.springframework.data.domain.Page;
+import com.college.icrs.model.User;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Component
 public class GrievanceMapper {
@@ -25,11 +24,21 @@ public class GrievanceMapper {
         return grievance;
     }
 
-    public GrievanceResponseDTO toDTO(Grievance grievance) {
-        return toDTO(grievance, false);
+    /** View for faculty and admins: the student is masked where the category requires it. */
+    public GrievanceResponseDTO toStaffDTO(Grievance grievance) {
+        return toDTO(grievance, grievance != null && grievance.hidesStudentIdentity());
     }
 
-    public GrievanceResponseDTO toDTO(Grievance grievance, boolean maskIdentity) {
+    /** View for the student who filed the grievance: no internal operator notes. */
+    public GrievanceResponseDTO toStudentDTO(Grievance grievance) {
+        GrievanceResponseDTO dto = toDTO(grievance, false);
+        if (dto != null) {
+            dto.setAiResolutionComment(null);
+        }
+        return dto;
+    }
+
+    private GrievanceResponseDTO toDTO(Grievance grievance, boolean hideIdentity) {
         if (grievance == null) {
             return null;
         }
@@ -60,7 +69,6 @@ public class GrievanceMapper {
         dto.setAiModelName(grievance.getAiModelName());
         dto.setAiDecisionAt(grievance.getAiDecisionAt());
         dto.setAiDecisionSource(grievance.getAiDecisionSource());
-        boolean hideIdentity = maskIdentity && grievance.getCategory() != null && Boolean.TRUE.equals(grievance.getCategory().getHideIdentity());
         dto.setIdentityHidden(hideIdentity);
 
         if (hideIdentity) {
@@ -82,7 +90,7 @@ public class GrievanceMapper {
         dto.setUpdatedAt(grievance.getUpdatedAt());
         if (grievance.getStatusHistory() != null) {
             List<GrievanceResponseDTO.StatusHistoryItem> history = grievance.getStatusHistory().stream()
-                    .map(this::mapStatusHistory)
+                    .map(entry -> mapStatusHistory(entry, hideIdentity ? grievance.getStudent() : null))
                     .toList();
             dto.setStatusHistory(history);
         }
@@ -90,14 +98,10 @@ public class GrievanceMapper {
         return dto;
     }
 
-    public List<GrievanceResponseDTO> toDTOList(List<Grievance> grievances) {
+    public List<GrievanceResponseDTO> toStudentDTOList(List<Grievance> grievances) {
         return grievances.stream()
-                .map(this::toDTO)
-                .collect(Collectors.toList());
-    }
-
-    public Page<GrievanceResponseDTO> toDTOPage(Page<Grievance> grievances) {
-        return grievances.map(this::toDTO);
+                .map(this::toStudentDTO)
+                .toList();
     }
 
     public void updateEntityFromDTO(GrievanceRequestDTO dto, Grievance grievance) {
@@ -109,12 +113,12 @@ public class GrievanceMapper {
         grievance.setDescription(dto.getDescription());
     }
 
-    private GrievanceResponseDTO.StatusHistoryItem mapStatusHistory(StatusHistory history) {
+    private GrievanceResponseDTO.StatusHistoryItem mapStatusHistory(StatusHistory history, User hiddenStudent) {
         GrievanceResponseDTO.StatusHistoryItem item = new GrievanceResponseDTO.StatusHistoryItem();
         item.setFromStatus(history.getFromStatus() != null ? history.getFromStatus().name() : null);
         item.setToStatus(history.getToStatus() != null ? history.getToStatus().name() : null);
         item.setChangedAt(history.getChangedAt());
-        if (history.getActor() != null) {
+        if (history.getActor() != null && !history.getActor().equals(hiddenStudent)) {
             item.setActorName(history.getActor().getUsername());
         }
         item.setReason(history.getReason());

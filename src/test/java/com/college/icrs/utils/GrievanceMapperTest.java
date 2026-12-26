@@ -14,7 +14,7 @@ class GrievanceMapperTest {
 
     @Test
     void masksTheStudentForHiddenIdentityCategories() {
-        GrievanceResponseDTO dto = mapper.toDTO(grievance(true), true);
+        GrievanceResponseDTO dto = mapper.toStaffDTO(grievance(true));
 
         assertThat(dto.isIdentityHidden()).isTrue();
         assertThat(dto.getStudentName()).isNull();
@@ -24,7 +24,7 @@ class GrievanceMapperTest {
 
     @Test
     void showsTheStudentForOrdinaryCategories() {
-        GrievanceResponseDTO dto = mapper.toDTO(grievance(false), true);
+        GrievanceResponseDTO dto = mapper.toStaffDTO(grievance(false));
 
         assertThat(dto.isIdentityHidden()).isFalse();
         assertThat(dto.getStudentName()).isNotBlank();

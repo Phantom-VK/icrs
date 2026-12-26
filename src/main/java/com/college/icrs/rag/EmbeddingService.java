@@ -21,7 +21,17 @@ public class EmbeddingService {
     private final ResolvedGrievanceCommentSummaryService resolvedGrievanceCommentSummaryService;
 
     public void indexGrievance(Grievance grievance) {
-        if (!properties.getAi().getRag().isEnabled() || grievance == null) {
+        if (grievance == null) {
+            return;
+        }
+
+        // Removed even while RAG is off, so re-enabling it cannot surface an old vector.
+        if (grievance.confidential()) {
+            delete(grievance.getId());
+            return;
+        }
+
+        if (!properties.getAi().getRag().isEnabled()) {
             return;
         }
 
@@ -45,6 +55,10 @@ public class EmbeddingService {
             return;
         }
 
+        delete(grievanceId);
+    }
+
+    private void delete(Long grievanceId) {
         try {
             vectorStore.delete(List.of(String.valueOf(grievanceId)));
             log.info(IcrsLog.event("rag.embedding.deleted", "grievanceId", grievanceId));

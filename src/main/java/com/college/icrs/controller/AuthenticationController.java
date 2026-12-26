@@ -40,8 +40,6 @@ public class AuthenticationController {
         response.put("department", user.getDepartment());
         response.put("studentId", user.getStudentId());
         response.put("enabled", user.isEnabled());
-        response.put("verificationCode", user.getVerificationCode());
-        response.put("verificationCodeExpiresAt", user.getVerificationCodeExpiresAt());
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }

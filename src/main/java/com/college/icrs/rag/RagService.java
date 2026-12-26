@@ -13,6 +13,7 @@ import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import com.college.icrs.repository.GrievanceRepository;
+import com.college.icrs.service.CategoryCatalogDefinitions;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -20,6 +21,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -101,7 +103,11 @@ public class RagService {
     private GrievanceContext map(Document document) {
         Long grievanceId = grievanceId(document);
         if (grievanceId != null) {
-            return grievanceRepository.findById(grievanceId)
+            Optional<Grievance> stored = grievanceRepository.findById(grievanceId);
+            if (stored.map(Grievance::confidential).orElse(false)) {
+                return null;
+            }
+            return stored
                     .map(grievance -> {
                         GrievanceContext context = new GrievanceContext();
                         context.setReferenceId(String.valueOf(grievanceId));
@@ -170,6 +176,10 @@ public class RagService {
         String title = metadataText(document, GrievanceVectorDocumentFactory.TITLE_METADATA_KEY);
         String description = metadataText(document, GrievanceVectorDocumentFactory.DESCRIPTION_METADATA_KEY);
         if (!StringUtils.hasText(title) && !StringUtils.hasText(description)) {
+            return null;
+        }
+        if (CategoryCatalogDefinitions.isConfidentialCategory(
+                metadataText(document, GrievanceVectorDocumentFactory.CATEGORY_METADATA_KEY))) {
             return null;
         }
 
