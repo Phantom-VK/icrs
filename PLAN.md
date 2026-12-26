@@ -79,11 +79,13 @@ Still open, found during this phase:
 - [ ] The frontend drops a rejected token but stays on the page: the redirect in `apiClient.ts` is commented out (Phase 7).
 
 ## Phase 3: Delete dead code
-- [ ] **Backend:** `AttachmentRepository`, `IcrsProperties.Files`, `toDTOPage`, `updateEntityFromDTO`, the extra `generateToken` overload, and the unused finders in `UserRepository` and `SubcategoryRepository`.
-- [ ] **Duplicate config:** `EmailConfig` (Spring Boot already does this and it ignores your `spring.mail.*` host), controller `@CrossOrigin`, the `/actuator` rules, and `LogFolderInitializer` once logging is confirmed to create the folder.
-- [ ] **Frontend:** three placeholder admin pages, `App.css`, `StudentDashboard.css`, `constants.ts`, `background.png` (1.2 MB), `react.svg` and the unused `isLoggedIn` flag.
-- [ ] **Repo:** delete the empty `.codex` and the old `pr.md`, and fix the `.gitignore` lines covering tracked docs.
-- [ ] **Keep:** `/statistics` (Phase 7 needs it), and the attachment entity and table until you decide on uploads.
+- [x] **Backend:** `AttachmentRepository`, `IcrsProperties.Files`, `updateEntityFromDTO`, the extra `generateToken` overload, and the unused finders in `UserRepository` and `SubcategoryRepository`. `toDTOPage` had already gone in Phase 1.
+- [x] **Duplicate config:** `EmailConfig` (so `spring.mail.*` is now honoured), controller `@CrossOrigin`, the `/actuator` rules (those paths now answer 403, not 500) and `LogFolderInitializer`.
+- [x] **Frontend:** three placeholder admin pages, `App.css`, `StudentDashboard.css`, `constants.ts`, `background.png`, `react.svg` and the unused `isLoggedIn` flag.
+- [x] **Repo:** deleted the empty `.codex` and the old `pr.md` (the body of PR #18). `.gitignore` needed no change: no rule in it covers a tracked file, and the `documents/` rule is in the local `.git/info/exclude`.
+- [x] **Keep:** `/statistics` (Phase 7 needs it), and the attachment entity and table until you decide on uploads.
+
+Done 2026-12-26 on `vikram/chore/phase-3-dead-code`. The app booted on a throwaway database; CORS answers for the local origins and an unlisted one matched the old build, the log file was created, and a verification email reached the configured (fake) mail server.
 
 ## Phase 4: Streamlined agent
 **Flow:** submit → save → background job → sentiment → similar cases → classify → resolve → policy gate → one final save.

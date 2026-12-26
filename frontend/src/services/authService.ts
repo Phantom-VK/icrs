@@ -98,7 +98,6 @@ const authService = {
   logout: () => {
     localStorage.removeItem("token");
     localStorage.removeItem("tokenExpiry");
-    localStorage.setItem("isLoggedIn", "false");
   },
 };
 

@@ -104,15 +104,6 @@ public class GrievanceMapper {
                 .toList();
     }
 
-    public void updateEntityFromDTO(GrievanceRequestDTO dto, Grievance grievance) {
-        if (dto == null || grievance == null) {
-            return;
-        }
-
-        grievance.setTitle(dto.getTitle());
-        grievance.setDescription(dto.getDescription());
-    }
-
     private GrievanceResponseDTO.StatusHistoryItem mapStatusHistory(StatusHistory history, User hiddenStudent) {
         GrievanceResponseDTO.StatusHistoryItem item = new GrievanceResponseDTO.StatusHistoryItem();
         item.setFromStatus(history.getFromStatus() != null ? history.getFromStatus().name() : null);

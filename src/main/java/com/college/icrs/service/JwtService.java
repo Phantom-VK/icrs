@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import java.util.Date;
-import java.util.Map;
 import java.util.function.Function;
 
 @Service
@@ -36,13 +35,7 @@ public class JwtService {
 
     public String generateToken(UserDetails userDetails) {
         String subject = resolveSubject(userDetails);
-        return buildToken(Map.of(), subject, jwtExpiration);
-    }
-
-
-    public String generateToken(Map<String, Object> extraClaims, UserDetails userDetails) {
-        String subject = resolveSubject(userDetails);
-        return buildToken(extraClaims, subject, jwtExpiration);
+        return buildToken(subject, jwtExpiration);
     }
 
 
@@ -53,10 +46,9 @@ public class JwtService {
         return userDetails.getUsername();
     }
 
-    private String buildToken(Map<String, Object> extraClaims, String subject, long expiration) {
+    private String buildToken(String subject, long expiration) {
         long now = System.currentTimeMillis();
         return Jwts.builder()
-                .claims(extraClaims)
                 .subject(subject)
                 .issuedAt(new Date(now))
                 .expiration(new Date(now + expiration))
