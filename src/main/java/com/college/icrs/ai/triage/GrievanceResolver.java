@@ -1,10 +1,10 @@
-package com.college.icrs.ai.agent;
+package com.college.icrs.ai.triage;
 
 import dev.langchain4j.service.SystemMessage;
 import dev.langchain4j.service.UserMessage;
 import dev.langchain4j.service.V;
 
-public interface GrievanceResolverAiService {
+public interface GrievanceResolver {
 
     @SystemMessage("""
             You are an AI resolution assistant for a college grievance system.
@@ -51,32 +51,24 @@ public interface GrievanceResolverAiService {
             - sentiment: {{sentiment}}
             - classificationTitle: {{classificationTitle}}
 
-            Retrieved cases:
-            {{ragContext}}
-
             Policy signals:
-            {{policyContext}}
+            {{policySignals}}
 
-            Comment thread:
-            {{commentContext}}
-
-            Status history:
-            {{statusHistoryContext}}
+            Retrieved cases:
+            {{similarCases}}
 
             Resolution guidance:
-            {{resolutionGuidanceContext}}
+            {{officeGuidance}}
             """)
-    ResolutionDecision resolve(
+    Resolution resolve(
             @V("title") String title,
             @V("description") String description,
             @V("category") String category,
             @V("subcategory") String subcategory,
             @V("sentiment") String sentiment,
             @V("classificationTitle") String classificationTitle,
-            @V("ragContext") String ragContext,
-            @V("policyContext") String policyContext,
-            @V("commentContext") String commentContext,
-            @V("statusHistoryContext") String statusHistoryContext,
-            @V("resolutionGuidanceContext") String resolutionGuidanceContext
+            @V("policySignals") String policySignals,
+            @V("similarCases") String similarCases,
+            @V("officeGuidance") String officeGuidance
     );
 }

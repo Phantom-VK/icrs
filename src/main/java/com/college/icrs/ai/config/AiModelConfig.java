@@ -15,10 +15,10 @@ import java.time.Duration;
 @Configuration
 @lombok.RequiredArgsConstructor
 @Slf4j
-public class AiClient {
+public class AiModelConfig {
 
-    private static final int PLANNER_MAX_TOKENS = 160;
-    private static final int DECISION_MAX_TOKENS = 220;
+    // One retry: with a 45s timeout this bounds a stuck call to about 90s.
+    private static final int MAX_RETRIES = 1;
 
     @Value("${ai.apikey}")
     private String apiKey;
@@ -29,50 +29,30 @@ public class AiClient {
     @Value("${ai.modelname:deepseek-chat}")
     private String modelName;
 
-    @Value("${ai.temperature:0.0}")
-    private Double temperature;
-
     private final IcrsProperties icrsProperties;
 
-    @Bean("plannerChatModel")
-    public ChatModel plannerChatModel() {
-        validateConfiguration();
-        log.info(IcrsLog.event("ai.chat-model.initialized",
-                "role", "planner",
-                "modelName", modelName,
-                "baseUrl", normalizeBaseUrl(baseUrl),
-                "timeoutSeconds", icrsProperties.getAi().getTimeoutSeconds(),
-                "maxCompletionTokens", PLANNER_MAX_TOKENS,
-                "temperature", temperature,
-                "maxRetries", 2));
-
-        return baseBuilder(normalizeBaseUrl(baseUrl))
-                .temperature(temperature)
-                .maxCompletionTokens(PLANNER_MAX_TOKENS)
-                .maxTokens(PLANNER_MAX_TOKENS)
-                .maxRetries(2)
-                .build();
-    }
-
-    @Bean("decisionChatModel")
+    @Bean
     public ChatModel decisionChatModel() {
         validateConfiguration();
+        int maxTokens = Math.max(icrsProperties.getAi().getMaxCompletionTokens(), 1);
         log.info(IcrsLog.event("ai.chat-model.initialized",
-                "role", "decision",
                 "modelName", modelName,
                 "baseUrl", normalizeBaseUrl(baseUrl),
                 "timeoutSeconds", icrsProperties.getAi().getTimeoutSeconds(),
-                "maxCompletionTokens", DECISION_MAX_TOKENS,
-                "temperature", 0.0,
-                "maxRetries", 2,
+                "maxCompletionTokens", maxTokens,
+                "maxRetries", MAX_RETRIES,
                 "responseFormat", "json_object"));
 
-        return baseBuilder(normalizeBaseUrl(baseUrl))
+        return OpenAiChatModel.builder()
+                .apiKey(apiKey)
+                .baseUrl(normalizeBaseUrl(baseUrl))
+                .modelName(modelName)
+                .timeout(Duration.ofSeconds(Math.max(icrsProperties.getAi().getTimeoutSeconds(), 1)))
                 .temperature(0.0d)
-                .maxCompletionTokens(DECISION_MAX_TOKENS)
-                .maxTokens(DECISION_MAX_TOKENS)
+                .maxCompletionTokens(maxTokens)
+                .maxTokens(maxTokens)
                 .responseFormat("json_object")
-                .maxRetries(2)
+                .maxRetries(MAX_RETRIES)
                 .build();
     }
 
@@ -83,15 +63,6 @@ public class AiClient {
         if (baseUrl == null || baseUrl.isBlank()) {
             throw new IllegalStateException("AI base URL missing. Set ai.baseurl or DEEPSEEK_API_BASE/OPENAI_API_BASE.");
         }
-    }
-
-    private OpenAiChatModel.OpenAiChatModelBuilder baseBuilder(String normalizedBaseUrl) {
-        return OpenAiChatModel.builder()
-                .apiKey(apiKey)
-                .baseUrl(normalizedBaseUrl)
-                .modelName(modelName)
-                .timeout(Duration.ofSeconds(Math.max(icrsProperties.getAi().getTimeoutSeconds(), 1)))
-                .maxCompletionTokens(Math.max(icrsProperties.getAi().getMaxCompletionTokens(), 1));
     }
 
     private String normalizeBaseUrl(String url) {
