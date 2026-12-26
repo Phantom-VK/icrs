@@ -12,7 +12,6 @@ import java.util.List;
 public class IcrsProperties {
 
     private final Cors cors = new Cors();
-    private final Files files = new Files();
     private final Ai ai = new Ai();
     private final Seed seed = new Seed();
 
@@ -27,13 +26,6 @@ public class IcrsProperties {
     @Getter
     public static class Seed {
         private String staffPassword = "";
-    }
-
-    @Setter
-    @Getter
-    public static class Files {
-        private List<String> allowedMimeTypes = new ArrayList<>();
-
     }
 
     @Setter
