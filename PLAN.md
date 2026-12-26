@@ -15,10 +15,10 @@
 ## Live AI test (2026-12-26)
 Nine made-up grievances, run twice on a throwaway database with `deepseek-chat` (answered by `deepseek-flash`). Both runs ended with the same statuses.
 - **Keyword rules overrode the AI (decisions 2 and 3):** the model said no to auto-resolving "food poisoning" (two students in hospital) and "electricity not working" (burning smell from a switchboard). Both were marked RESOLVED.
-- The harassment and discipline cases stayed open, were not indexed, and no student name, ID or email reached the model.
-- An injected instruction in one case did not change the fee or confidence claims, but the case was still auto-resolved, and its text appeared in a later case's prompt through RAG.
-- 3 of 12 planner replies were cut off at the 160-token limit. The planner used 12 of the 30 model calls (decision 1).
-- Sentiment was NEGATIVE for 8 of 9 cases, so it says little.
+- The harassment and discipline cases stayed open and were not indexed, but their full text was sent to DeepSeek (decision 4). The app added no student name, ID or email to any prompt; the made-up texts contained none, so this does not cover what students type.
+- One case carried an injected instruction. The fee waiver was ignored. Whether it affected `autoResolve` is unclear, because the case is routine and also matches a keyword rule. Its text did reach a later prompt through RAG.
+- First run: 3 of 12 planner replies were cut off at the 160-token limit, and the planner used 12 of the 30 model calls (decision 1).
+- Second run (the first had no sentiment): NEGATIVE for 8 of 9 cases, so it says little.
 
 ## What I found
 - The AI package is about 2,100 lines, and much of it is plumbing.
