@@ -44,11 +44,14 @@ final class SentimentLauncherSupport {
         }
     }
 
-    static boolean waitForSentimentService(String baseUrl, int timeoutMs) {
+    static boolean waitForSentimentService(Process process, String baseUrl, int timeoutMs) {
         long deadline = System.currentTimeMillis() + Math.max(timeoutMs, 1000);
         while (System.currentTimeMillis() < deadline) {
             if (isSentimentServiceHealthy(baseUrl, 1000)) {
                 return true;
+            }
+            if (!process.isAlive()) {
+                return false;
             }
             try {
                 Thread.sleep(500);

@@ -67,7 +67,7 @@ public class GrievanceAgentContextService {
         return comments.stream()
                 .skip(Math.max(0, comments.size() - 5L))
                 .map(comment -> "- %s: %s".formatted(
-                        comment.getAuthor() != null ? safe(comment.getAuthor().getUsername()) : "Unknown",
+                        comment.getAuthor() != null ? comment.getAuthor().getRole().label() : "Unknown",
                         truncate(safe(comment.getBody()).replaceAll("\\s+", " "), 240)
                 ))
                 .reduce((left, right) -> left + "\n" + right)

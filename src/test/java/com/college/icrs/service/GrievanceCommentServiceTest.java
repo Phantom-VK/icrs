@@ -111,6 +111,16 @@ class GrievanceCommentServiceTest {
                 .isEqualTo(student.getEmail());
     }
 
+    @Test
+    void namesCommentAuthorsRatherThanShowingTheirAddressTwice() {
+        User faculty = user(2L, "faculty@college.edu", "Dr Rao", Role.FACULTY);
+        Grievance grievance = grievance(user(1L, "student@college.edu", "Asha", Role.STUDENT), faculty, Status.IN_PROGRESS);
+        when(userRepository.findByEmail(faculty.getEmail())).thenReturn(Optional.of(faculty));
+        when(commentRepository.findByGrievanceIdOrderByCreatedAtAsc(44L)).thenReturn(List.of(comment(faculty)));
+
+        assertThat(service.getComments(grievance, faculty.getEmail()).getFirst().getAuthorName()).isEqualTo("Dr Rao");
+    }
+
     private Grievance hiddenIdentity(Grievance grievance) {
         Category category = new Category();
         category.setName("Harassment / PoSH");

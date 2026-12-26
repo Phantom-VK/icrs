@@ -58,15 +58,25 @@ Still open, found during this phase:
 - [ ] RAG puts one student's grievance text into other cases' prompts, including any instructions or personal details typed into it.
 
 ## Phase 2: Functional bugs
-- [ ] An expired JWT falls into the generic handler and returns 500. Return 401 so the frontend's token cleanup runs.
-- [ ] `User.getUsername()` returns the email, so names in the UI and emails show addresses. Use `getDisplayName()`.
+- [x] An expired JWT falls into the generic handler and returns 500. Return 401 so the frontend's token cleanup runs.
+- [x] `User.getUsername()` returns the email, so names in the UI and emails show addresses. Use `getDisplayName()`.
 - [x] Updating a grievance without a category erases its category. Keep the existing one. (Done in Phase 1.)
-- [ ] RAG drops the comment summary for grievances found in the database (`RagService.map`). Replace author names with role labels in the same change, or restoring it sends names to the LLM.
-- [ ] If the AI queue is full, the student may get an error after the grievance was saved. Log it and leave the case for staff.
-- [ ] The resend email promises 15 minutes but the code lasts 10. Use one constant.
-- [ ] The sentiment launcher looks for `application.properties` on the classpath, but the file is in the repo root. It therefore ignores your settings there and waits 15s, not 90s.
-- [ ] The sentiment service took 148s to start, and 3s with `HF_HUB_OFFLINE=1` (model already downloaded). Without it, early cases get no sentiment.
-- [ ] The sentiment service keeps running after the app stops: the shutdown hook ends only the `bash` wrapper.
+- [x] RAG drops the comment summary for grievances found in the database (`RagService.map`). Replace author names with role labels in the same change, or restoring it sends names to the LLM.
+- [x] If the AI queue is full, the student may get an error after the grievance was saved. Log it and leave the case for staff.
+- [x] The resend email promises 15 minutes but the code lasts 10. Use one constant.
+- [x] The sentiment launcher looks for `application.properties` on the classpath, but the file is in the repo root. It therefore ignores your settings there and waits 15s, not 90s.
+- [x] The sentiment service took 148s to start, and 3s with `HF_HUB_OFFLINE=1` (model already downloaded). Without it, early cases get no sentiment.
+- [x] The sentiment service keeps running after the app stops: the shutdown hook ends only the `bash` wrapper.
+
+Done 2026-12-26 on `vikram/fix/phase-2-bugs`; 15 end-to-end checks passed with a throwaway database and a fake model.
+The sentiment cache check has its own test, not run by Gradle: `.venv/bin/python -m unittest test_model_cache` in the service folder.
+
+Still open, found during this phase:
+- [ ] The policy context sends the assigned staff member's email address to the LLM. Fix it in Phase 4.
+- [ ] Restored comment notes carry resolved cases' comment text into other cases' prompts, including anything typed there.
+- [ ] Vectors indexed earlier still store author names until re-indexed. Cases in the database no longer read them.
+- [ ] Imported historical cases keep comment authors as written in the import file, so any names there still reach prompts.
+- [ ] The frontend drops a rejected token but stays on the page: the redirect in `apiClient.ts` is commented out (Phase 7).
 
 ## Phase 3: Delete dead code
 - [ ] **Backend:** `AttachmentRepository`, `IcrsProperties.Files`, `toDTOPage`, `updateEntityFromDTO`, the extra `generateToken` overload, and the unused finders in `UserRepository` and `SubcategoryRepository`.
@@ -130,6 +140,16 @@ Still open, found during this phase:
 - [ ] Also note that auto-resolution now needs both the model and a rule. Only 7 of the 100 cases match any rule, and only 4 (RAG) or 3 (no RAG) of the 42 baseline auto-resolutions do, so expect the rate to fall far below 42%.
 - [ ] Keep the original reports. The 42% figure applies only to `paper-baseline`.
 - [ ] Update the README and architecture docs, and add CI for backend tests and the frontend build.
+
+## Later: Jev and CDMs (notes only, not scheduled)
+Decided 2026-12-26: keep as knowledge and revisit later. Nothing below is approved work. Vendor facts were read that day and may have changed.
+- **What they are:** models that answer typed questions about a text (yes/no, pick one, rate) with probabilities. Jev is TypeSafe's. CDMs ("Constrained Decoding Models") are ScaleDown's.
+- **One request format:** Jev, ScaleDown Classify and llama.cpp `/v1/systemone` all take `state` + `questions` (`noul`, `choice`, `score`). Base URL, path, auth header and model name differ, so one client could cover them. Docs: [TypeSafe](https://docs.typesafe.ai/introduction/quickstart), [ScaleDown](https://docs.scaledown.ai/api-reference/decisions.md), [llama.cpp](https://huggingface.co/blog/ggml-org/decision-models-in-llamacpp).
+- **Fit here:** candidates for priority, auto-resolve and sentiment. Title, student reply and internal note still need a text model. No current need for ScaleDown's Extract, Summarize, Compress or Toolcall.
+- **Local option:** small open models (Julia-1, Laya) keep case text on this machine. Speed and accuracy are untested here.
+- **Privacy:** TypeSafe says it does not train on requests. The ScaleDown pages read say nothing on training or retention.
+- **Test data:** the 100 live cases have no correct answers. `evaluation/human-evaluation-template.json` labels 20 (who labelled them is not confirmed).
+- **Proposed, not agreed:** compare outside the app first (option A). Score each model's raw answer, and tune a separate confidence threshold per model, since 0.70 will not carry over.
 
 ## Done when
 - [ ] All tests pass, and an empty database starts from migrations alone.

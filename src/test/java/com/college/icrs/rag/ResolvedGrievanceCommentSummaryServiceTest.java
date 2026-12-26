@@ -2,6 +2,7 @@ package com.college.icrs.rag;
 
 import com.college.icrs.model.Comment;
 import com.college.icrs.model.Grievance;
+import com.college.icrs.model.Role;
 import com.college.icrs.model.Status;
 import com.college.icrs.model.User;
 import com.college.icrs.repository.CommentRepository;
@@ -26,10 +27,10 @@ class ResolvedGrievanceCommentSummaryServiceTest {
         grievance.setStatus(Status.RESOLVED);
 
         when(commentRepository.findByGrievanceIdOrderByCreatedAtAsc(91L)).thenReturn(List.of(
-                comment("Student", "Initial issue report with extra   spaces."),
-                comment("Faculty", "Requested additional evidence."),
-                comment("Student", "Uploaded the required screenshots."),
-                comment("Admin", "Verified the update and closed the grievance.")
+                comment("Asha", Role.STUDENT, "Initial issue report with extra   spaces."),
+                comment("Dr Rao", Role.FACULTY, "Requested additional evidence."),
+                comment("Asha", Role.STUDENT, "Uploaded the required screenshots."),
+                comment("Meera", Role.ADMIN, "Verified the update and closed the grievance.")
         ));
 
         String summary = service.summarizeForEmbedding(grievance);
@@ -37,7 +38,8 @@ class ResolvedGrievanceCommentSummaryServiceTest {
         assertThat(summary)
                 .contains("Student: Initial issue report with extra spaces.")
                 .contains("Faculty: Requested additional evidence.")
-                .contains("Admin: Verified the update and closed the grievance.");
+                .contains("Admin: Verified the update and closed the grievance.")
+                .doesNotContain("Asha", "Dr Rao", "Meera");
     }
 
     @Test
@@ -49,9 +51,10 @@ class ResolvedGrievanceCommentSummaryServiceTest {
         assertThat(service.summarizeForEmbedding(grievance)).isNull();
     }
 
-    private Comment comment(String authorName, String body) {
+    private Comment comment(String authorName, Role role, String body) {
         User author = new User();
         author.setUsername(authorName);
+        author.setRole(role);
 
         Comment comment = new Comment();
         comment.setAuthor(author);

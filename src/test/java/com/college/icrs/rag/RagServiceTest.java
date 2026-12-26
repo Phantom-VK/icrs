@@ -34,11 +34,32 @@ class RagServiceTest {
                         "title", "Imported", "category", "harassment / posh", "source", "manual-import")),
                 new Document("2", "text", Map.of("grievanceId", 2L))));
 
-        RagService service = new RagService(vectorStore, new IcrsProperties(), embeddingService, repository);
+        RagService service = new RagService(vectorStore, new IcrsProperties(), embeddingService, repository,
+                mock(ResolvedGrievanceCommentSummaryService.class));
 
         assertThat(service.retrieveSimilar(stored(9L, "IT Support", false)))
                 .extracting(RagService.GrievanceContext::getReferenceId)
                 .containsExactly("2");
+    }
+
+    @Test
+    void includesTheCommentSummaryOfStoredGrievances() {
+        VectorStore vectorStore = mock(VectorStore.class);
+        GrievanceRepository repository = mock(GrievanceRepository.class);
+        EmbeddingService embeddingService = mock(EmbeddingService.class);
+        ResolvedGrievanceCommentSummaryService summaries = mock(ResolvedGrievanceCommentSummaryService.class);
+        Grievance resolved = stored(2L, "IT Support", false);
+        when(embeddingService.buildEmbeddingText(any())).thenReturn("query");
+        when(repository.findById(2L)).thenReturn(Optional.of(resolved));
+        when(summaries.summarizeForEmbedding(resolved)).thenReturn("Faculty: Router replaced.");
+        when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(
+                new Document("2", "text", Map.of("grievanceId", 2L, "commentSummary", "Dr Rao: Router replaced."))));
+
+        RagService service = new RagService(vectorStore, new IcrsProperties(), embeddingService, repository, summaries);
+
+        assertThat(service.retrieveSimilar(stored(9L, "IT Support", false)))
+                .extracting(RagService.GrievanceContext::getCommentSummary)
+                .containsExactly("Faculty: Router replaced.");
     }
 
     private Grievance stored(long id, String categoryName, boolean sensitive) {

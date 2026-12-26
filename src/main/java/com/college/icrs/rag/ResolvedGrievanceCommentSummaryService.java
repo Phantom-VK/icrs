@@ -46,11 +46,7 @@ public class ResolvedGrievanceCommentSummaryService {
             return null;
         }
 
-        String author = comment.getAuthor() != null && StringUtils.hasText(comment.getAuthor().getDisplayName())
-                ? comment.getAuthor().getDisplayName().trim()
-                : comment.getAuthor() != null && StringUtils.hasText(comment.getAuthor().getEmail())
-                ? comment.getAuthor().getEmail().trim()
-                : "Unknown";
+        String author = comment.getAuthor() != null ? comment.getAuthor().getRole().label() : "Unknown";
 
         String body = comment.getBody().trim().replaceAll("\\s+", " ");
         if (body.length() > MAX_ENTRY_LENGTH) {

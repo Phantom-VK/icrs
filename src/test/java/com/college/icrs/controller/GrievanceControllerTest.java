@@ -1,6 +1,7 @@
 package com.college.icrs.controller;
 
 import com.college.icrs.ai.service.AgenticAiService;
+import com.college.icrs.dto.GrievanceRequestDTO;
 import com.college.icrs.dto.GrievanceResponseDTO;
 import com.college.icrs.model.Category;
 import com.college.icrs.model.Grievance;
@@ -9,12 +10,15 @@ import com.college.icrs.model.User;
 import com.college.icrs.service.GrievanceService;
 import com.college.icrs.utils.GrievanceMapper;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.task.TaskRejectedException;
+import org.springframework.http.HttpStatus;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -23,8 +27,9 @@ class GrievanceControllerTest {
     private final GrievanceService grievanceService = mock(GrievanceService.class);
     private final CurrentUserResolver currentUserResolver = mock(CurrentUserResolver.class);
     private final GrievanceRequestAssembler assembler = mock(GrievanceRequestAssembler.class);
+    private final AgenticAiService agenticAiService = mock(AgenticAiService.class);
     private final GrievanceController controller = new GrievanceController(
-            grievanceService, new GrievanceMapper(), currentUserResolver, assembler, mock(AgenticAiService.class));
+            grievanceService, new GrievanceMapper(), currentUserResolver, assembler, agenticAiService);
 
     @Test
     void statusUpdateResponseHidesTheStudent() {
@@ -67,6 +72,19 @@ class GrievanceControllerTest {
 
         assertThat(dto.getAiResolutionComment()).isNull();
         assertThat(dto.getAiResolutionText()).isEqualTo("Student-facing text");
+    }
+
+    @Test
+    void submissionSucceedsWhenTheAiQueueIsFull() {
+        User student = User.builder().id(7L).email("student@college.edu").username("Asha").build();
+        when(currentUserResolver.requireAuthenticatedUser(any())).thenReturn(student);
+        when(grievanceService.createGrievance(any(), eq(7L))).thenReturn(grievance(3L, false));
+        doThrow(new TaskRejectedException("queue full")).when(agenticAiService).processNewGrievanceAsync(3L);
+
+        var response = controller.createGrievance(new GrievanceRequestDTO(), null);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(response.getBody().getId()).isEqualTo(3L);
     }
 
     private void assertHidden(GrievanceResponseDTO dto) {
