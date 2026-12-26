@@ -40,7 +40,7 @@
 - [x] **Email HTML injection:** escape titles, names and comment bodies.
 - [x] **Check:** a test for each fix, including that the old system password is rejected.
 
-Done 2026-12-26 on `cleanup/phase-1-security`; 27 HTTP checks passed on a throwaway database upgraded from the old code.
+Done 2026-12-26 on `vikram/fix/phase-1-security`; 27 HTTP checks passed on a throwaway database upgraded from the old code.
 Also fixed: lookup-by-student and faculty comment emails revealed hidden identities; an edit without a category removed the masking.
 
 Still open, found during this phase:
