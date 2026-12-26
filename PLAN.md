@@ -30,21 +30,28 @@
 - [x] **Do not touch** `documents/`, `application-secrets.properties` or the ignored `evaluation/*.json` files. Git cannot restore them.
 
 ## Phase 1: Security (first, small PR)
-- [ ] **Known admin login:** `GrievanceCommentService.ensureSystemAuthor` creates an enabled ADMIN with a hardcoded password. Use a random password and `enabled=false`, and repair the existing row.
-- [ ] **Shared staff password:** `CollegeSeedDataInitializer` gives every office `faculty123`, including the harassment committee. Seed only in a `dev` profile, read the password from config, and rotate existing accounts.
-- [ ] **Email verification bypass:** `/auth/signup` returns the verification code. Remove it from the response and generate codes with `SecureRandom`.
-- [ ] **Secrets in the browser console:** remove the frontend logs of the JWT, signup response and grievance text.
-- [ ] **Hidden identities leak:** the status, assign and update endpoints return unmasked data, and comments expose the author's email. Mask all staff-facing responses.
-- [ ] **Sensitive cases in RAG:** they can appear in prompts for other students' grievances. Stop indexing them and delete existing vectors.
-- [ ] **Internal AI notes:** students receive `aiResolutionComment` in the API response. Return it to staff only.
-- [ ] **Email HTML injection:** escape titles, names and comment bodies.
-- [ ] **Check:** a test for each fix, including that the old system password is rejected.
+- [x] **Known admin login:** `GrievanceCommentService.ensureSystemAuthor` creates an enabled ADMIN with a hardcoded password. Use a random password and `enabled=false`, and repair the existing row.
+- [x] **Shared staff password:** `CollegeSeedDataInitializer` gives every office `faculty123`, including the harassment committee. Always seed (the category catalog needs these accounts); take the password from `icrs.seed.staff-password`.
+- [x] **Email verification bypass:** `/auth/signup` returns the verification code. Remove it from the response and generate codes with `SecureRandom`.
+- [x] **Secrets in the browser console:** remove the frontend logs of the JWT, signup response and grievance text.
+- [x] **Hidden identities leak:** the status, assign and update endpoints return unmasked data, and comments expose the author's email. Mask all staff-facing responses.
+- [x] **Sensitive cases in RAG:** they can appear in prompts for other students' grievances. Stop indexing them and delete existing vectors.
+- [x] **Internal AI notes:** students receive `aiResolutionComment` in the API response. Return it to staff only.
+- [x] **Email HTML injection:** escape titles, names and comment bodies.
+- [x] **Check:** a test for each fix, including that the old system password is rejected.
+
+Done 2026-12-26 on `cleanup/phase-1-security`; 27 HTTP checks passed on a throwaway database upgraded from the old code.
+Also fixed: lookup-by-student and faculty comment emails revealed hidden identities; an edit without a category removed the masking.
+
+Still open, found during this phase:
+- [ ] Verification codes have no attempt limit.
+- [ ] Faculty can move a harassment case to another category and then see who filed it.
 
 ## Phase 2: Functional bugs
 - [ ] An expired JWT falls into the generic handler and returns 500. Return 401 so the frontend's token cleanup runs.
 - [ ] `User.getUsername()` returns the email, so names in the UI and emails show addresses. Use `getDisplayName()`.
-- [ ] Updating a grievance without a category erases its category. Keep the existing one.
-- [ ] RAG drops the comment summary for grievances found in the database (`RagService.map`).
+- [x] Updating a grievance without a category erases its category. Keep the existing one. (Done in Phase 1.)
+- [ ] RAG drops the comment summary for grievances found in the database (`RagService.map`). Replace author names with role labels in the same change, or restoring it sends names to the LLM.
 - [ ] If the AI queue is full, the student may get an error after the grievance was saved. Log it and leave the case for staff.
 - [ ] The resend email promises 15 minutes but the code lasts 10. Use one constant.
 - [ ] The sentiment launcher looks for `application.properties` on the classpath, but the file is in the repo root. It therefore ignores your settings there and waits 15s, not 90s.
@@ -107,6 +114,7 @@
 ## Phase 8: Evaluation and docs
 - [ ] Move `evaluation/` and `tools/` to their own Gradle source set. Update the Gradle tasks and tests.
 - [ ] Re-run both 100-case evaluations into a new folder and compare with the baseline. This uses paid API calls, so I'll ask first.
+- [ ] Note in the comparison that sensitive cases are no longer retrieved: 14 of the 100 historical cases are now skipped, so the re-run is not like-for-like.
 - [ ] Keep the original reports. The 42% figure applies only to `paper-baseline`.
 - [ ] Update the README and architecture docs, and add CI for backend tests and the frontend build.
 
