@@ -46,6 +46,7 @@ Also fixed: lookup-by-student and faculty comment emails revealed hidden identit
 Still open, found during this phase:
 - [ ] Verification codes have no attempt limit.
 - [ ] Faculty can move a harassment case to another category and then see who filed it.
+- [ ] `GET /grievances` accepts any `sortBy`, so sorting by a student field may hint at who filed a hidden case (not tested). Allow only listed fields.
 
 ## Phase 2: Functional bugs
 - [ ] An expired JWT falls into the generic handler and returns 500. Return 401 so the frontend's token cleanup runs.

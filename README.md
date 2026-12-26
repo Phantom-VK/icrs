@@ -116,7 +116,7 @@ icrs.seed.staff-password=choose-a-strong-password
 ```
 
 Notes:
-- `icrs.seed.staff-password` is the password for the seeded office accounts (for example `icc@college.edu`). When set, it is applied to them at every start. When unset, newly created office accounts get a random password and nobody can sign in as them.
+- `icrs.seed.staff-password` is the password for the seeded office accounts (for example `icc@college.edu`). When set, it is applied to them at every start, replacing any password changed individually; all eight share it. When unset, newly created office accounts get a random password and nobody can sign in as them.
 - `ai.baseurl` should be the provider base URL. The application appends `/v1` if needed.
 - `support.email` and `support.email.pass` are required only if you want real email delivery.
 
