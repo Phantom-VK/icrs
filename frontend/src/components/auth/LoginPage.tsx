@@ -53,7 +53,6 @@ const LoginPage: React.FC = () => {
       enqueueSnackbar("Login successful", { variant: "success" });
 
       // Store session data
-      localStorage.setItem("isLoggedIn", "true");
       localStorage.setItem("role", result.role);
       localStorage.setItem("username", result.username);
       localStorage.setItem("email", result.email);
