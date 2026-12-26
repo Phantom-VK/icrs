@@ -17,7 +17,7 @@ import java.time.Duration;
 @Slf4j
 public class AiModelConfig {
 
-    // One retry: with a 30s timeout this bounds a stuck call to about a minute.
+    // One retry: with a 45s timeout this bounds a stuck call to about 90s.
     private static final int MAX_RETRIES = 1;
 
     @Value("${ai.apikey}")

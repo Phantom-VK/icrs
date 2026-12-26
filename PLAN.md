@@ -72,7 +72,7 @@ Done 2026-12-26 on `vikram/fix/phase-2-bugs`; 15 end-to-end checks passed with a
 The sentiment cache check has its own test, not run by Gradle: `.venv/bin/python -m unittest test_model_cache` in the service folder.
 
 Still open, found during this phase:
-- [ ] The policy context sends the assigned staff member's email address to the LLM. Fix it in Phase 4.
+- [x] The policy context sent the assigned staff member's email address to the LLM. Removed in Phase 4; the office contact address in the guidance is still sent on purpose.
 - [ ] Restored comment notes carry resolved cases' comment text into other cases' prompts, including anything typed there.
 - [ ] Vectors indexed earlier still store author names until re-indexed. Cases in the database no longer read them.
 - [ ] Imported historical cases keep comment authors as written in the import file, so any names there still reach prompts.
@@ -99,13 +99,13 @@ Done 2026-12-26 on `vikram/chore/phase-3-dead-code`. The app booted on a throwaw
 - [x] Keep DB transactions short: read, close, call the LLM, then write once.
 - [x] Write all AI fields together.
 - [x] Lock and re-read the row before saving, so the AI never overwrites a staff change. The old code did: a case rejected mid-call ended up `RESOLVED`.
-- [x] Rely on the model client's timeout: 30s and one retry (was 90s, two retries and an outer timeout that cancelled nothing).
+- [x] Rely on the model client's timeout: 45s and one retry (was 90s, two retries and an outer timeout that cancelled nothing).
 - [x] Remove duplicated prompt headings, and set the token limit in one place (400; a hardcoded 220 overrode it).
 - [x] Delete the graph, node handler, node names, state, tools facade, planner, context service and `ContextCollectionResult`.
 - [x] Remove both LangGraph4j dependencies.
 - [x] **Measured:** AI code 2,098 → 1,033 lines. Model calls per case: at least 3 → 2 (fake model; latency with the real one not measured).
 
-Also changed: comment and status-history prompt sections are gone (empty for a new case), the assignee's address is not sent, an unknown priority becomes MEDIUM, 4 AI worker threads instead of 2.
+Also changed: comment and status-history prompt sections are gone (empty for a new case), the policy signals no longer carry the assignee's address (office guidance still includes the office contact address, which is the same one for seeded accounts, and it now reaches every resolver prompt so students can be told where to go), an unknown priority becomes MEDIUM, 4 AI worker threads instead of 2.
 
 ## Phase 5: Backend structure
 - [ ] Split `GrievanceService` (342 lines): move AI writes to `TriageResultWriter` and pass one record instead of 6–8 parameters.
