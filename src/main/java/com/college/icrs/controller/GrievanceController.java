@@ -51,13 +51,15 @@ public class GrievanceController {
                 "subcategoryId", grievanceDTO.getSubcategoryId()));
         Grievance grievance = grievanceRequestAssembler.toEntity(grievanceDTO);
         Grievance createdGrievance = grievanceService.createGrievance(grievance, user.getId());
-        try {
-            agenticAiService.processNewGrievanceAsync(createdGrievance.getId());
-        } catch (TaskRejectedException e) {
-            // The grievance is already saved; failing the request would only invite a duplicate submission.
-            log.warn(IcrsLog.event("ai.workflow.rejected",
-                    "grievanceId", createdGrievance.getId(),
-                    "reason", "queue-full"), e);
+        if (!createdGrievance.confidential()) {
+            try {
+                agenticAiService.processNewGrievanceAsync(createdGrievance.getId());
+            } catch (TaskRejectedException e) {
+                // The recovery scan will retry this saved grievance once the queue has room.
+                log.warn(IcrsLog.event("ai.workflow.rejected",
+                        "grievanceId", createdGrievance.getId(),
+                        "reason", "queue-full"), e);
+            }
         }
         log.info(IcrsLog.event("grievance.submit.persisted",
                 "grievanceId", createdGrievance.getId(),

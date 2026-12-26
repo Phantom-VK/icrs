@@ -25,7 +25,6 @@ import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -107,43 +106,13 @@ class TriageResultWriterTest {
     }
 
     @Test
-    void shouldRouteSensitiveGrievanceToManualReviewEvenWhenAutoResolveIsRequested() {
+    void shouldDiscardAnswersWhenTheCaseBecameConfidentialDuringTriage() {
         Grievance grievance = grievance(11L, true, true, "Harassment / PoSH", "PoSH Complaint");
         stubReview(11L, grievance);
 
-        finalizeDecision(
-                11L,
-                "mock-sentiment",
-                0.97d,
-                true,
-                "Auto response from AI",
-                "LLM suggested auto resolution",
-                0.97d
-        );
+        finalizeDecision(11L, "mock-sentiment", 0.97d, true, "Auto response", "Model note", 0.97d);
 
-        ArgumentCaptor<Double> confidenceCaptor = ArgumentCaptor.forClass(Double.class);
-
-        verify(grievanceService).updateAiRecommendation(
-                eq(11L),
-                eq("Auto response from AI"),
-                eq("LLM suggested auto resolution"),
-                confidenceCaptor.capture(),
-                eq("deepseek-chat + sentiment:mock-sentiment"),
-                eq("DEEPSEEK_AGENTIC_V1"),
-                any()
-        );
-        verify(grievanceService, never()).markResolvedByAi(
-                anyLong(),
-                anyString(),
-                anyString(),
-                anyDouble(),
-                anyString(),
-                anyString()
-        );
-        verify(grievanceService, never()).addSystemComment(anyLong(), anyString(), anyString());
-        verifyNoInteractions(autoResolutionPolicyService);
-
-        assertThat(confidenceCaptor.getValue()).isEqualTo(0.97d, within(0.0001d));
+        verifyNoInteractions(grievanceService, autoResolutionPolicyService);
     }
 
     @Test

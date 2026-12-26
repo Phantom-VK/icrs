@@ -59,12 +59,23 @@ public class GrievanceService {
                 .orElseThrow(() -> new ResourceNotFoundException("Grievance not found with id: " + id));
     }
 
+    public void routeConfidentialGrievanceToStaff(long id) {
+        grievanceRepository.findByIdForUpdate(id)
+                .filter(grievance -> grievance.confidential() && grievance.getAiDecisionAt() == null
+                        && (grievance.getStatus() == Status.SUBMITTED || grievance.getStatus() == Status.IN_PROGRESS))
+                .ifPresent(this::prepareConfidentialStaffReview);
+    }
+
     public Grievance updateGrievance(Long id, Grievance grievanceDetails) {
         Grievance grievance = getGrievanceById(id);
         Status fromStatus = grievance.getStatus();
         Status targetStatus = fromStatus;
 
         applyGrievanceDetails(grievance, grievanceDetails);
+        if (grievance.confidential() && grievance.getAiDecisionAt() == null) {
+            prepareConfidentialStaffReview(grievance);
+            targetStatus = grievance.getStatus();
+        }
         if (grievanceDetails.getStatus() != null) {
             targetStatus = grievanceDetails.getStatus();
             reconcileAiFlagsForManualStatusChange(grievance, targetStatus);
@@ -260,7 +271,19 @@ public class GrievanceService {
     private void prepareNewGrievance(Grievance grievance) {
         grievance.setStatus(Status.SUBMITTED);
         initializeAiFieldsForNewGrievance(grievance);
-        applyDefaultAssignee(grievance);
+        if (grievance.confidential()) {
+            prepareConfidentialStaffReview(grievance);
+        } else {
+            applyDefaultAssignee(grievance);
+        }
+    }
+
+    private void prepareConfidentialStaffReview(Grievance grievance) {
+        grievance.setPriority(Priority.HIGH);
+        grievance.setAiDecisionSource(Grievance.CONFIDENTIAL_STAFF_ROUTING);
+        if (grievance.getStatus() == Status.SUBMITTED || grievance.getStatus() == Status.IN_PROGRESS) {
+            applyDefaultAssignee(grievance);
+        }
     }
 
     private void applyDefaultAssignee(Grievance grievance) {

@@ -9,7 +9,7 @@
 1. **Remove LangGraph4j and the planner agent?** Decided: yes. The paper version is tagged `paper-baseline`.
 2. **May a keyword rule close a case when the AI said no?** Decided: no. A case closes only if the model says yes and a rule matches.
 3. **Drop risky phrases from the new policy?** Decided: yes. "food poisoning", "unhygienic food" and "electricity not working" are removed.
-4. **Send harassment and discipline cases to the external LLM?** They are sent today. *Recommend: no. Mark them HIGH and route straight to staff.*
+4. **Send harassment and discipline cases to the external LLM?** Decided: route them directly to staff at HIGH priority.
 5. **Delete the 11 merged local branches?** *Recommend: yes, local only.*
 
 ## Live AI test (2026-12-26)
@@ -107,6 +107,17 @@ Done 2026-12-26 on `vikram/chore/phase-3-dead-code`. The app booted on a throwaw
 
 Also changed: comment and status-history prompt sections are gone (empty for a new case), the policy signals no longer carry the assignee's address (office guidance still includes the office contact address, which is the same one for seeded accounts, and it now reaches every resolver prompt so students can be told where to go), an unknown priority becomes MEDIUM, 4 AI worker threads instead of 2.
 
+## Before Phase 5
+
+- [x] Recover open grievances without a completed decision after a restart or a full queue.
+- [x] Route confidential submissions directly to staff at HIGH priority without sending their text to the external model.
+- [x] Limit recovery to cases from the last 24 hours and three attempts per run. Without this, a result that failed to save was retried every 30s with no end, and any old open case was sent to the model and could be auto-closed.
+- [x] Send notification emails after the commit, so a rolled-back save announces nothing.
+- [x] Keep the scan off in the evaluation and import tools, and count a case routed to staff as finished in the evaluation.
+- [ ] **Decide:** should referring a student to an office count as resolving the case? The resolver prompt says it does. Also have code add the office details instead of the model writing them.
+- [x] Run a live smoke test on an isolated PostgreSQL database with synthetic grievances, RAG enabled, and sentiment disabled. DeepSeek returned six complete JSON responses as `deepseek-flash` for 5,290 reported tokens. Submission-to-decision times were 3.37s for Wi-Fi (LOW, auto-resolved), 1.96s for a grade dispute (MEDIUM, staff review), and 2.63s for a hostel electrical hazard (HIGH, staff review).
+- The Wi-Fi case closed with a support referral while the student still needed help. The reply supplied a phone number absent from the office guidance. The grade reply changed the office closing time from 4:00 PM to 4:30 PM and added an escalation deadline the guidance did not specify. Treat these as answer-quality findings from three cases.
+
 ## Phase 5: Backend structure
 - [ ] Split `GrievanceService` (342 lines): move AI writes to `TriageResultWriter` and pass one record instead of 6–8 parameters.
 - [ ] Return DTOs from `/users`, never the `User` entity.
@@ -136,6 +147,7 @@ Also changed: comment and status-history prompt sections are gone (empty for a n
 - [ ] Re-run both 100-case evaluations into a new folder and compare with the baseline. This uses paid API calls, so I'll ask first.
 - [ ] Note in the comparison that sensitive cases are no longer retrieved: 14 of the 100 historical cases are now skipped, so the re-run is not like-for-like.
 - [ ] Also note that auto-resolution now needs both the model and a rule. Only 7 of the 100 cases match any rule, and only 4 (RAG) or 3 (no RAG) of the 42 baseline auto-resolutions do, so expect the rate to fall far below 42%.
+- [ ] Cases routed to staff count as completed, so they raise the AI completion rate although no model saw them, and they still appear in the retrieval metrics. Report them separately.
 - [ ] Keep the original reports. The 42% figure applies only to `paper-baseline`.
 - [ ] Update the README and architecture docs, and add CI for backend tests and the frontend build.
 

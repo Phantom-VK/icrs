@@ -37,8 +37,16 @@ public class GrievanceTriageService {
 
     public void triage(long grievanceId) {
         Grievance grievance = grievanceService.getGrievanceById(grievanceId);
+        if (grievance.getAiDecisionAt() != null
+                || Grievance.CONFIDENTIAL_STAFF_ROUTING.equals(grievance.getAiDecisionSource())) {
+            return;
+        }
         if (grievance.getStatus() == Status.RESOLVED || grievance.getStatus() == Status.REJECTED) {
             log.info(IcrsLog.event("ai.workflow.skipped", "grievanceId", grievanceId, "reason", "already-closed"));
+            return;
+        }
+        if (grievance.confidential()) {
+            grievanceService.routeConfidentialGrievanceToStaff(grievanceId);
             return;
         }
 

@@ -6,13 +6,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
-import org.springframework.scheduling.annotation.EnableAsync;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
+import java.util.Arrays;
 import java.util.concurrent.Executor;
 
 @SpringBootApplication
-@EnableAsync
+@EnableScheduling
 @Slf4j
 public class IcrsApplication {
 
@@ -20,6 +21,14 @@ public class IcrsApplication {
 		log.info(IcrsLog.event("application.startup.begin", "application", "icrs"));
 		SentimentServiceLauncher.startIfConfigured(args);
 		SpringApplication.run(IcrsApplication.class, args);
+	}
+
+	/** For command line tools, which start the whole application but must not pick up pending cases. */
+	public static String[] withoutRecovery(String... args) {
+		String[] result = Arrays.copyOf(args, args.length + 1);
+		// A command line argument, so that it wins over application.properties.
+		result[args.length] = "--icrs.ai.recovery-enabled=false";
+		return result;
 	}
 
 	@Bean(name = "aiTaskExecutor")

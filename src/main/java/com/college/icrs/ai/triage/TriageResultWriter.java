@@ -39,6 +39,9 @@ public class TriageResultWriter {
             log.info(IcrsLog.event("ai.workflow.skipped", "grievanceId", id, "reason", "deleted"));
             return;
         }
+        if (grievance.getAiDecisionAt() != null || grievance.confidential()) {
+            return;
+        }
         boolean staffChangedStatus = grievance.getStatus() != context.statusAtStart();
 
         Double confidence = average(clamp(classification.confidence()), clamp(resolution.confidence()));

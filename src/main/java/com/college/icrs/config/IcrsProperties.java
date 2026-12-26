@@ -4,6 +4,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,6 +39,9 @@ public class IcrsProperties {
         private int maxCompletionTokens = 400;
         private String systemUserEmail = "ai.system@icrs.local";
         private String decisionSource = "DEEPSEEK_AGENTIC_V1";
+        private boolean recoveryEnabled = true;
+        /** Older cases without a decision are left to staff rather than sent to the model. */
+        private Duration recoveryMaxAge = Duration.ofHours(24);
         private final Rag rag = new Rag();
         private final Sentiment sentiment = new Sentiment();
 

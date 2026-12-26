@@ -28,7 +28,7 @@ public final class GrievanceVectorImportMain {
                         "server.port=0",
                         "icrs.ai.sentiment.auto-start=false"
                 )
-                .run(args)) {
+                .run(IcrsApplication.withoutRecovery(args))) {
             GrievanceVectorImportService importer = context.getBean(GrievanceVectorImportService.class);
             importer.importFile(Path.of(importFile), replaceExisting);
             SpringApplication.exit(context);

@@ -19,7 +19,7 @@ public final class OperationalEvaluationMain {
                         "server.port=0",
                         "icrs.ai.sentiment.auto-start=false"
                 )
-                .run(args)) {
+                .run(IcrsApplication.withoutRecovery(args))) {
             OperationalEvaluationService service = context.getBean(OperationalEvaluationService.class);
             OperationalEvaluationReport report = service.run(config);
             System.out.printf(
