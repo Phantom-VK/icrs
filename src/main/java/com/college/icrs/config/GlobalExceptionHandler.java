@@ -2,6 +2,7 @@ package com.college.icrs.config;
 
 import com.college.icrs.exception.ApiException;
 import com.college.icrs.logging.IcrsLog;
+import io.jsonwebtoken.JwtException;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -59,6 +60,15 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleAuthentication(AuthenticationException ex, WebRequest request) {
         log.warn(IcrsLog.event("api.authentication.failed", "path", request.getDescription(false)));
         ApiError apiError = ApiError.of(HttpStatus.UNAUTHORIZED, "Invalid email or password.", request, null);
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(apiError);
+    }
+
+    @ExceptionHandler(JwtException.class)
+    public ResponseEntity<ApiError> handleRejectedToken(JwtException ex, WebRequest request) {
+        log.warn(IcrsLog.event("api.token.rejected",
+                "path", request.getDescription(false),
+                "exception", ex.getClass().getSimpleName()));
+        ApiError apiError = ApiError.of(HttpStatus.UNAUTHORIZED, "Your session is no longer valid. Please sign in again.", request, null);
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(apiError);
     }
 
