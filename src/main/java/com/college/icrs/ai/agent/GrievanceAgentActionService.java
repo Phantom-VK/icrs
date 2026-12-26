@@ -135,8 +135,9 @@ public class GrievanceAgentActionService {
         if (!StringUtils.hasText(resolutionText)) return false;
         if (confidence == null) return false;
         if (confidence < icrsProperties.getAi().getAutoResolveConfidenceThreshold()) return false;
-        if (Boolean.TRUE.equals(autoResolveRequested)) return true;
-        return autoResolutionPolicyService.supportsRoutineAutoResolve(grievance);
+        // Both must agree: the rules can only narrow what the model proposes, never overrule its refusal.
+        return Boolean.TRUE.equals(autoResolveRequested)
+                && autoResolutionPolicyService.supportsRoutineAutoResolve(grievance);
     }
 
     private boolean isSensitiveCategory(Grievance grievance) {

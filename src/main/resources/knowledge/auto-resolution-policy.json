@@ -115,7 +115,6 @@
       "subcategory": "Maintenance",
       "matchAnyPhrases": [
         "plumbing issue",
-        "electricity not working",
         "room repair",
         "cleanliness complaint",
         "fan not working",
@@ -130,9 +129,7 @@
         "food quality",
         "mess bill",
         "mess complaint",
-        "unhygienic food",
-        "mess menu",
-        "food poisoning"
+        "mess menu"
       ]
     },
     {

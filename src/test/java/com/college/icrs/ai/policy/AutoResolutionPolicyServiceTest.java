@@ -5,6 +5,8 @@ import com.college.icrs.model.Grievance;
 import com.college.icrs.model.Subcategory;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -36,6 +38,17 @@ class AutoResolutionPolicyServiceTest {
         grievance.setSubcategory(null);
 
         assertThat(service.supportsRoutineAutoResolve(grievance)).isFalse();
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "Maintenance, Electricity not working in my block",
+            "Mess, The mess served unhygienic food",
+            "Mess, Students got food poisoning after dinner"
+    })
+    void leavesSafetyComplaintsToStaff(String subcategory, String description) {
+        assertThat(service.supportsRoutineAutoResolve(
+                grievance("Hostel & Accommodation", subcategory, description))).isFalse();
     }
 
     private Grievance grievance(String categoryName, String subcategoryName, String description) {
