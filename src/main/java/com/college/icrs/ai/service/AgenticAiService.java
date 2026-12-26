@@ -1,15 +1,11 @@
 package com.college.icrs.ai.service;
 
-import com.college.icrs.ai.agent.GrievanceWorkflowGraph;
+import com.college.icrs.ai.triage.GrievanceTriageService;
 import com.college.icrs.config.IcrsProperties;
 import com.college.icrs.logging.IcrsLog;
-import com.college.icrs.model.Grievance;
-import com.college.icrs.service.GrievanceService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Slf4j
@@ -17,10 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class AgenticAiService {
 
     private final IcrsProperties icrsProperties;
-    private final GrievanceWorkflowGraph grievanceWorkflowGraph;
+    private final GrievanceTriageService triageService;
 
     @Async("aiTaskExecutor")
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void processNewGrievanceAsync(Long grievanceId) {
         log.info(IcrsLog.event("ai.workflow.async-dispatched", "grievanceId", grievanceId));
         processNewGrievance(grievanceId);
@@ -34,7 +29,7 @@ public class AgenticAiService {
         }
 
         try {
-            grievanceWorkflowGraph.process(grievanceId);
+            triageService.triage(grievanceId);
         } catch (Exception e) {
             log.error(IcrsLog.event("ai.workflow.failed", "grievanceId", grievanceId, "reason", e.getClass().getSimpleName()), e);
         }

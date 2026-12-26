@@ -26,7 +26,7 @@ public class IcrsApplication {
 	public Executor aiTaskExecutor() {
 		ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
 		executor.setThreadNamePrefix("ai-worker-");
-		executor.setCorePoolSize(2);
+		executor.setCorePoolSize(4);
 		executor.setMaxPoolSize(4);
 		executor.setQueueCapacity(50);
 		executor.setWaitForTasksToCompleteOnShutdown(true);
@@ -34,7 +34,7 @@ public class IcrsApplication {
 		executor.initialize();
 		log.info(IcrsLog.event("executor.initialized",
 				"name", "aiTaskExecutor",
-				"corePoolSize", 2,
+				"corePoolSize", 4,
 				"maxPoolSize", 4,
 				"queueCapacity", 50));
 		return executor;

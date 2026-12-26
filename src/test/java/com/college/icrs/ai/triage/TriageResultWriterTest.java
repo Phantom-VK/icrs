@@ -1,10 +1,13 @@
-package com.college.icrs.ai.agent;
+package com.college.icrs.ai.triage;
 
 import com.college.icrs.ai.policy.AutoResolutionPolicyService;
 import com.college.icrs.config.IcrsProperties;
 import com.college.icrs.model.Category;
 import com.college.icrs.model.Grievance;
+import com.college.icrs.model.Priority;
+import com.college.icrs.model.Sentiment;
 import com.college.icrs.model.Status;
+import com.college.icrs.repository.GrievanceRepository;
 import com.college.icrs.model.Subcategory;
 import com.college.icrs.service.GrievanceService;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,6 +17,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
+
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
@@ -29,47 +34,39 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class GrievanceAgentActionServiceTest {
+class TriageResultWriterTest {
 
     @Mock
     private GrievanceService grievanceService;
 
     @Mock
+    private GrievanceRepository grievanceRepository;
+
+    @Mock
     private AutoResolutionPolicyService autoResolutionPolicyService;
 
-    private GrievanceAgentActionService grievanceAgentActionService;
+    private TriageResultWriter writer;
 
     @BeforeEach
     void setUp() {
         IcrsProperties icrsProperties = new IcrsProperties();
         icrsProperties.getAi().setAutoResolveConfidenceThreshold(0.70d);
-        grievanceAgentActionService = new GrievanceAgentActionService(
+        writer = new TriageResultWriter(
+                grievanceRepository,
                 grievanceService,
-                icrsProperties,
-                autoResolutionPolicyService
+                new AutoResolutionGate(icrsProperties, autoResolutionPolicyService),
+                icrsProperties
         );
-        ReflectionTestUtils.setField(grievanceAgentActionService, "modelName", "deepseek-chat");
+        ReflectionTestUtils.setField(writer, "modelName", "deepseek-chat");
     }
 
     @Test
     void shouldAutoResolveEligibleNonSensitiveGrievance() {
         Grievance grievance = grievance(10L, false, false, "IT Support", "WiFi / Network");
-        Grievance resolved = new Grievance();
-        resolved.setId(10L);
-        resolved.setStatus(Status.RESOLVED);
-
-        when(grievanceService.getGrievanceById(10L)).thenReturn(grievance);
+        stubReview(10L, grievance);
         when(autoResolutionPolicyService.supportsRoutineAutoResolve(grievance)).thenReturn(true);
-        when(grievanceService.markResolvedByAi(
-                eq(10L),
-                anyString(),
-                anyString(),
-                anyDouble(),
-                anyString(),
-                anyString()
-        )).thenReturn(resolved);
 
-        Grievance result = grievanceAgentActionService.finalizeDecision(
+        finalizeDecision(
                 10L,
                 "mock-sentiment",
                 0.94d,
@@ -82,7 +79,6 @@ class GrievanceAgentActionServiceTest {
         ArgumentCaptor<Double> confidenceCaptor = ArgumentCaptor.forClass(Double.class);
         ArgumentCaptor<String> modelCaptor = ArgumentCaptor.forClass(String.class);
 
-        assertThat(result).isSameAs(resolved);
         verify(grievanceService).markResolvedByAi(
                 eq(10L),
                 eq("Please reconnect to campus WiFi."),
@@ -113,22 +109,9 @@ class GrievanceAgentActionServiceTest {
     @Test
     void shouldRouteSensitiveGrievanceToManualReviewEvenWhenAutoResolveIsRequested() {
         Grievance grievance = grievance(11L, true, true, "Harassment / PoSH", "PoSH Complaint");
-        Grievance updated = new Grievance();
-        updated.setId(11L);
-        updated.setStatus(Status.IN_PROGRESS);
+        stubReview(11L, grievance);
 
-        when(grievanceService.getGrievanceById(11L)).thenReturn(grievance);
-        when(grievanceService.updateAiRecommendation(
-                eq(11L),
-                any(),
-                any(),
-                any(),
-                any(),
-                any(),
-                any()
-        )).thenReturn(updated);
-
-        Grievance result = grievanceAgentActionService.finalizeDecision(
+        finalizeDecision(
                 11L,
                 "mock-sentiment",
                 0.97d,
@@ -140,7 +123,6 @@ class GrievanceAgentActionServiceTest {
 
         ArgumentCaptor<Double> confidenceCaptor = ArgumentCaptor.forClass(Double.class);
 
-        assertThat(result).isSameAs(updated);
         verify(grievanceService).updateAiRecommendation(
                 eq(11L),
                 eq("Auto response from AI"),
@@ -168,7 +150,7 @@ class GrievanceAgentActionServiceTest {
     void shouldRouteToManualReviewBelowTheConfidenceThreshold() {
         stubReview(12L, grievance(12L, false, false, "IT Support", "WiFi / Network"));
 
-        grievanceAgentActionService.finalizeDecision(12L, null, 0.60d, true, "Reconnect.", "Note", 0.60d);
+        finalizeDecision(12L, null, 0.60d, true, "Reconnect.", "Note", 0.60d);
 
         verify(grievanceService, never()).markResolvedByAi(any(), any(), any(), any(), any(), any());
     }
@@ -177,7 +159,7 @@ class GrievanceAgentActionServiceTest {
     void shouldRouteToManualReviewWithoutResolutionText() {
         stubReview(13L, grievance(13L, false, false, "IT Support", "WiFi / Network"));
 
-        grievanceAgentActionService.finalizeDecision(13L, null, 0.95d, true, "  ", "Note", 0.95d);
+        finalizeDecision(13L, null, 0.95d, true, "  ", "Note", 0.95d);
 
         verify(grievanceService, never()).markResolvedByAi(any(), any(), any(), any(), any(), any());
     }
@@ -198,7 +180,7 @@ class GrievanceAgentActionServiceTest {
         stubReview(16L, grievance);
         when(autoResolutionPolicyService.supportsRoutineAutoResolve(grievance)).thenReturn(false);
 
-        grievanceAgentActionService.finalizeDecision(16L, null, 0.95d, true, "Reconnect.", "Note", 0.95d);
+        finalizeDecision(16L, null, 0.95d, true, "Reconnect.", "Note", 0.95d);
 
         verify(grievanceService, never()).markResolvedByAi(any(), any(), any(), any(), any(), any());
     }
@@ -208,13 +190,78 @@ class GrievanceAgentActionServiceTest {
         stubReview(id, grievance);
         lenient().when(autoResolutionPolicyService.supportsRoutineAutoResolve(grievance)).thenReturn(true);
 
-        grievanceAgentActionService.finalizeDecision(id, null, 0.95d, modelAnswer, "Reconnect.", "Note", 0.95d);
+        finalizeDecision(id, null, 0.95d, modelAnswer, "Reconnect.", "Note", 0.95d);
 
         verify(grievanceService, never()).markResolvedByAi(any(), any(), any(), any(), any(), any());
     }
 
+    @Test
+    void shouldSaveTheWholeClassification() {
+        stubReview(17L, grievance(17L, false, false, "IT Support", "WiFi / Network"));
+
+        finalizeDecision(17L, null, 0.90d, false, "Reconnect.", "Note", 0.70d);
+
+        verify(grievanceService).applyAiDecisionMetadata(eq(17L), eq(Priority.LOW), eq(Sentiment.NEGATIVE),
+                eq("Network issue"), anyDouble(), eq("deepseek-chat"), eq("DEEPSEEK_AGENTIC_V1"), any());
+    }
+
+    @Test
+    void shouldUseMediumForAPriorityItDoesNotKnow() {
+        stubReview(18L, grievance(18L, false, false, "IT Support", "WiFi / Network"));
+
+        writer.write(context(18L, Status.IN_PROGRESS, null),
+                new Classification("URGENT", "Network issue", 0.9d),
+                new Resolution(false, "Reconnect.", "Note", 0.9d));
+
+        verify(grievanceService).applyAiDecisionMetadata(eq(18L), eq(Priority.MEDIUM), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void shouldNotOverwriteAStaffDecisionMadeWhileTheModelWasThinking() {
+        Grievance grievance = grievance(19L, false, false, "IT Support", "WiFi / Network");
+        grievance.setStatus(Status.REJECTED);
+        stubReview(19L, grievance);
+        lenient().when(autoResolutionPolicyService.supportsRoutineAutoResolve(grievance)).thenReturn(true);
+
+        finalizeDecision(19L, null, 0.95d, true, "Reconnect.", "Note", 0.95d);
+
+        verify(grievanceService).applyAiDecisionMetadata(eq(19L), any(), any(), any(), any(), any(), any(), any());
+        verify(grievanceService, never()).markResolvedByAi(any(), any(), any(), any(), any(), any());
+        verify(grievanceService, never()).updateAiRecommendation(any(), any(), any(), any(), any(), any(), any());
+        verify(grievanceService, never()).addSystemComment(any(), any(), any());
+        assertThat(grievance.getStatus()).isEqualTo(Status.REJECTED);
+        assertThat(grievance.getAiResolutionText()).isEqualTo("Reconnect.");
+        assertThat(grievance.getAiResolutionComment()).isEqualTo("Note");
+    }
+
+    @Test
+    void shouldNeverAutoResolveARejectedCase() {
+        Grievance grievance = grievance(20L, false, false, "IT Support", "WiFi / Network");
+        grievance.setStatus(Status.REJECTED);
+        stubReview(20L, grievance);
+        lenient().when(autoResolutionPolicyService.supportsRoutineAutoResolve(grievance)).thenReturn(true);
+
+        writer.write(context(20L, Status.REJECTED, null),
+                new Classification("LOW", "Network issue", 0.95d),
+                new Resolution(true, "Reconnect.", "Note", 0.95d));
+
+        verify(grievanceService, never()).markResolvedByAi(any(), any(), any(), any(), any(), any());
+    }
+
+    private void finalizeDecision(long id, String sentimentModel, Double classificationConfidence, Boolean autoResolve,
+                                  String resolutionText, String internalComment, Double resolutionConfidence) {
+        writer.write(context(id, Status.IN_PROGRESS, sentimentModel),
+                new Classification("LOW", "Network issue", classificationConfidence),
+                new Resolution(autoResolve, resolutionText, internalComment, resolutionConfidence));
+    }
+
+    private TriageContext context(long id, Status statusAtStart, String sentimentModel) {
+        return new TriageContext(id, statusAtStart, "Network issue", "Campus WiFi disconnects during class.",
+                "IT Support", "WiFi / Network", false, false, Sentiment.NEGATIVE, sentimentModel, "", "");
+    }
+
     private void stubReview(long id, Grievance grievance) {
-        when(grievanceService.getGrievanceById(id)).thenReturn(grievance);
+        when(grievanceRepository.findByIdForUpdate(id)).thenReturn(Optional.of(grievance));
     }
 
     private Grievance grievance(long id, boolean sensitive, boolean hideIdentity, String categoryName, String subcategoryName) {

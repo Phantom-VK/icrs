@@ -1,6 +1,6 @@
 package com.college.icrs.ai.service;
 
-import com.college.icrs.ai.agent.GrievanceWorkflowGraph;
+import com.college.icrs.ai.triage.GrievanceTriageService;
 import com.college.icrs.config.IcrsProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,7 +17,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 class AgenticAiServiceTest {
 
     @Mock
-    private GrievanceWorkflowGraph grievanceWorkflowGraph;
+    private GrievanceTriageService triageService;
 
     private IcrsProperties icrsProperties;
     private AgenticAiService agenticAiService;
@@ -25,7 +25,7 @@ class AgenticAiServiceTest {
     @BeforeEach
     void setUp() {
         icrsProperties = new IcrsProperties();
-        agenticAiService = new AgenticAiService(icrsProperties, grievanceWorkflowGraph);
+        agenticAiService = new AgenticAiService(icrsProperties, triageService);
     }
 
     @Test
@@ -34,7 +34,7 @@ class AgenticAiServiceTest {
 
         agenticAiService.processNewGrievance(42L);
 
-        verifyNoInteractions(grievanceWorkflowGraph);
+        verifyNoInteractions(triageService);
     }
 
     @Test
@@ -43,14 +43,14 @@ class AgenticAiServiceTest {
 
         agenticAiService.processNewGrievance(42L);
 
-        verify(grievanceWorkflowGraph).process(42L);
+        verify(triageService).triage(42L);
     }
 
     @Test
     void shouldSwallowWorkflowExceptions() {
         icrsProperties.getAi().setEnabled(true);
         doThrow(new IllegalStateException("workflow failed"))
-                .when(grievanceWorkflowGraph).process(42L);
+                .when(triageService).triage(42L);
 
         assertThatNoException().isThrownBy(() -> agenticAiService.processNewGrievance(42L));
     }
