@@ -22,6 +22,7 @@ import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -58,6 +59,7 @@ class GrievanceAgentActionServiceTest {
         resolved.setStatus(Status.RESOLVED);
 
         when(grievanceService.getGrievanceById(10L)).thenReturn(grievance);
+        when(autoResolutionPolicyService.supportsRoutineAutoResolve(grievance)).thenReturn(true);
         when(grievanceService.markResolvedByAi(
                 eq(10L),
                 anyString(),
@@ -103,7 +105,6 @@ class GrievanceAgentActionServiceTest {
                 any(),
                 any()
         );
-        verifyNoInteractions(autoResolutionPolicyService);
 
         assertThat(confidenceCaptor.getValue()).isEqualTo(0.92d, within(0.0001d));
         assertThat(modelCaptor.getValue()).isEqualTo("deepseek-chat + sentiment:mock-sentiment");
@@ -181,16 +182,35 @@ class GrievanceAgentActionServiceTest {
         verify(grievanceService, never()).markResolvedByAi(any(), any(), any(), any(), any(), any());
     }
 
-    // Current behaviour, pending decision 2 in PLAN.md: a routine rule overrides the model's "no".
     @Test
-    void shouldLetARoutineRuleOverrideAModelRefusal() {
-        Grievance grievance = grievance(14L, false, false, "IT Support", "WiFi / Network");
-        when(grievanceService.getGrievanceById(14L)).thenReturn(grievance);
-        when(autoResolutionPolicyService.supportsRoutineAutoResolve(grievance)).thenReturn(true);
+    void shouldKeepACaseOpenWhenTheModelRefusesEvenIfARoutineRuleMatches() {
+        assertStaysOpen(14L, false);
+    }
 
-        grievanceAgentActionService.finalizeDecision(14L, null, 0.95d, false, "Reconnect.", "Note", 0.95d);
+    @Test
+    void shouldKeepACaseOpenWhenTheModelGivesNoAnswer() {
+        assertStaysOpen(15L, null);
+    }
 
-        verify(grievanceService).markResolvedByAi(eq(14L), eq("Reconnect."), eq("Note"), anyDouble(), anyString(), anyString());
+    @Test
+    void shouldKeepACaseOpenWhenNoRoutineRuleMatches() {
+        Grievance grievance = grievance(16L, false, false, "IT Support", "WiFi / Network");
+        stubReview(16L, grievance);
+        when(autoResolutionPolicyService.supportsRoutineAutoResolve(grievance)).thenReturn(false);
+
+        grievanceAgentActionService.finalizeDecision(16L, null, 0.95d, true, "Reconnect.", "Note", 0.95d);
+
+        verify(grievanceService, never()).markResolvedByAi(any(), any(), any(), any(), any(), any());
+    }
+
+    private void assertStaysOpen(long id, Boolean modelAnswer) {
+        Grievance grievance = grievance(id, false, false, "IT Support", "WiFi / Network");
+        stubReview(id, grievance);
+        lenient().when(autoResolutionPolicyService.supportsRoutineAutoResolve(grievance)).thenReturn(true);
+
+        grievanceAgentActionService.finalizeDecision(id, null, 0.95d, modelAnswer, "Reconnect.", "Note", 0.95d);
+
+        verify(grievanceService, never()).markResolvedByAi(any(), any(), any(), any(), any(), any());
     }
 
     private void stubReview(long id, Grievance grievance) {

@@ -16,7 +16,7 @@ The project consists of:
 - runs an agentic AI workflow using LangGraph
 - performs ML-based sentiment analysis using a local Python service
 - classifies grievances and generates AI-based resolution suggestions
-- can auto-resolve narrow routine cases behind policy checks
+- auto-resolves a case only when the model recommends it and a routine rule also matches
 - plans and uses extra context tools when needed during AI processing
 - stores one embedding per grievance in PostgreSQL using `pgvector`
 - retrieves similar grievances to support AI decisions
@@ -189,7 +189,7 @@ Current high-level flow:
 4. the workflow runs sentiment analysis through the Python ML service
 5. the LangGraph workflow retrieves similar past grievances and plans extra context calls when needed
 6. the AI classifies the grievance, generates a resolution or routing suggestion, and applies policy checks
-7. routine low-risk cases may be auto-resolved; other cases remain in manual review with AI-generated guidance attached
+7. a case is auto-resolved only if the model recommends it, a routine rule matches, the confidence is high enough and the category is not sensitive; all others remain in manual review with AI-generated guidance attached
 
 RAG is one part of this flow. It supports the AI layer by supplying relevant prior grievance context, but the main behavior of the system comes from the agentic workflow, sentiment analysis, and AI-assisted decision pipeline.
 

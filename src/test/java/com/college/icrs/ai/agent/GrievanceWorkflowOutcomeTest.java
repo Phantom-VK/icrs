@@ -126,8 +126,10 @@ class GrievanceWorkflowOutcomeTest {
             }
         };
 
-        GrievanceAgentActionService actions = new GrievanceAgentActionService(
-                grievanceService, properties, mock(AutoResolutionPolicyService.class));
+        AutoResolutionPolicyService policy = mock(AutoResolutionPolicyService.class);
+        when(policy.supportsRoutineAutoResolve(any())).thenReturn(true);
+
+        GrievanceAgentActionService actions = new GrievanceAgentActionService(grievanceService, properties, policy);
         ReflectionTestUtils.setField(actions, "modelName", "test-model");
 
         GrievanceAgentTools tools = new GrievanceAgentTools(

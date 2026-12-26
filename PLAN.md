@@ -7,14 +7,14 @@
 
 ## Decisions for you
 1. **Remove LangGraph4j and the planner agent?** All four paper drafts mention LangGraph, and at least three name `GrievanceWorkflowGraph` and `GrievanceContextPlannerAgent`. *Recommend: yes, after tagging the paper version.* Blocks Phase 4 only.
-2. **May a keyword rule close a case when the AI said no?** It can today. *Recommend: no. Rules should only be able to restrict.*
-3. **Drop risky phrases from the new policy?** Examples: "food poisoning", "unhygienic food", "electricity not working". *Recommend: yes.*
+2. **May a keyword rule close a case when the AI said no?** Decided: no. A case closes only if the model says yes and a rule matches.
+3. **Drop risky phrases from the new policy?** Decided: yes. "food poisoning", "unhygienic food" and "electricity not working" are removed.
 4. **Send harassment and discipline cases to the external LLM?** They are sent today. *Recommend: no. Mark them HIGH and route straight to staff.*
 5. **Delete the 11 merged local branches?** *Recommend: yes, local only.*
 
 ## Live AI test (2026-12-26)
 Nine made-up grievances, run twice on a throwaway database with `deepseek-chat` (answered by `deepseek-flash`). Both runs ended with the same statuses.
-- **Keyword rules overrode the AI (decisions 2 and 3):** the model said no to auto-resolving "food poisoning" (two students in hospital) and "electricity not working" (burning smell from a switchboard). Both were marked RESOLVED.
+- **Keyword rules overrode the AI (decisions 2 and 3):** the model said no to auto-resolving "food poisoning" (two students in hospital) and "electricity not working" (burning smell from a switchboard). Both were marked RESOLVED. Fixed afterwards on `vikram/fix/auto-resolve-gate`.
 - The harassment and discipline cases stayed open and were not indexed, but their full text was sent to DeepSeek (decision 4). The app added no student name, ID or email to any prompt; the made-up texts contained none, so this does not cover what students type.
 - One case carried an injected instruction. The fee waiver was ignored. Whether it affected `autoResolve` is unclear, because the case is routine and also matches a keyword rule. Its text did reach a later prompt through RAG.
 - First run: 3 of 12 planner replies were cut off at the 160-token limit, and the planner used 12 of the 30 model calls (decision 1).
@@ -127,6 +127,7 @@ Still open, found during this phase:
 - [ ] Move `evaluation/` and `tools/` to their own Gradle source set. Update the Gradle tasks and tests.
 - [ ] Re-run both 100-case evaluations into a new folder and compare with the baseline. This uses paid API calls, so I'll ask first.
 - [ ] Note in the comparison that sensitive cases are no longer retrieved: 14 of the 100 historical cases are now skipped, so the re-run is not like-for-like.
+- [ ] Also note that auto-resolution now needs both the model and a rule, so its rate is not comparable with the 42% baseline.
 - [ ] Keep the original reports. The 42% figure applies only to `paper-baseline`.
 - [ ] Update the README and architecture docs, and add CI for backend tests and the frontend build.
 
