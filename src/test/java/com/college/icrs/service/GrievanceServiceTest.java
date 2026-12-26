@@ -2,6 +2,7 @@ package com.college.icrs.service;
 
 import com.college.icrs.model.Category;
 import com.college.icrs.model.Grievance;
+import com.college.icrs.model.Priority;
 import com.college.icrs.model.Role;
 import com.college.icrs.model.Sentiment;
 import com.college.icrs.model.Status;
@@ -47,6 +48,52 @@ class GrievanceServiceTest {
 
     @InjectMocks
     private GrievanceService grievanceService;
+
+    @Test
+    void shouldSendANewConfidentialGrievanceStraightToItsOfficeAtHighPriority() {
+        User student = user(10L, "student@college.edu", Role.STUDENT);
+        User office = user(30L, "icc@college.edu", Role.FACULTY);
+        Grievance grievance = confidentialGrievance(office);
+        when(userRepository.findById(10L)).thenReturn(Optional.of(student));
+        when(grievanceRepository.save(any(Grievance.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Grievance created = grievanceService.createGrievance(grievance, 10L);
+
+        assertRoutedTo(created, office);
+    }
+
+    @Test
+    void shouldRouteAWaitingConfidentialGrievanceToItsOffice() {
+        User office = user(30L, "icc@college.edu", Role.FACULTY);
+        Grievance grievance = confidentialGrievance(office);
+        grievance.setStatus(Status.SUBMITTED);
+        when(grievanceRepository.findByIdForUpdate(5L)).thenReturn(Optional.of(grievance));
+
+        grievanceService.routeConfidentialGrievanceToStaff(5L);
+
+        assertRoutedTo(grievance, office);
+    }
+
+    private Grievance confidentialGrievance(User office) {
+        Category category = new Category();
+        category.setName("Harassment / PoSH");
+        category.setSensitive(true);
+        category.setDefaultAssignee(office);
+
+        Grievance grievance = new Grievance();
+        grievance.setTitle("Complaint");
+        grievance.setDescription("Details.");
+        grievance.setCategory(category);
+        return grievance;
+    }
+
+    private void assertRoutedTo(Grievance grievance, User office) {
+        assertThat(grievance.getPriority()).isEqualTo(Priority.HIGH);
+        assertThat(grievance.getAssignedTo()).isSameAs(office);
+        assertThat(grievance.getStatus()).isEqualTo(Status.IN_PROGRESS);
+        assertThat(grievance.getAiDecisionSource()).isEqualTo(Grievance.CONFIDENTIAL_STAFF_ROUTING);
+        assertThat(grievance.getAiDecisionAt()).isNull();
+    }
 
     @Test
     void shouldCreateGrievanceWithFreshAiStateAndMostSpecificAssignee() {

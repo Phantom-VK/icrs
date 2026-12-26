@@ -20,6 +20,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class GrievanceControllerTest {
@@ -85,6 +86,17 @@ class GrievanceControllerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(response.getBody().getId()).isEqualTo(3L);
+    }
+
+    @Test
+    void aConfidentialSubmissionIsNeverQueuedForTheModel() {
+        User student = User.builder().id(7L).email("student@college.edu").username("Asha").build();
+        when(currentUserResolver.requireAuthenticatedUser(any())).thenReturn(student);
+        when(grievanceService.createGrievance(any(), eq(7L))).thenReturn(grievance(4L, true));
+
+        controller.createGrievance(new GrievanceRequestDTO(), null);
+
+        verifyNoInteractions(agenticAiService);
     }
 
     private void assertHidden(GrievanceResponseDTO dto) {
