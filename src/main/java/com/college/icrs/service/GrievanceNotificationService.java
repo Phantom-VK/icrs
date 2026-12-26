@@ -7,6 +7,9 @@ import com.college.icrs.model.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.HtmlUtils;
+
+import java.nio.charset.StandardCharsets;
 
 @Service
 @RequiredArgsConstructor
@@ -23,7 +26,8 @@ public class GrievanceNotificationService {
                 <p>Dear %s,</p>
                 <p>Your grievance "<b>%s</b>" has been submitted with status <b>%s</b>.</p>
                 <p>Registration number: %s</p>
-                """.formatted(student.getUsername(), grievance.getTitle(), grievance.getStatus(), grievance.getRegistrationNumber());
+                """.formatted(escape(student.getUsername()), escape(grievance.getTitle()), grievance.getStatus(),
+                        escape(grievance.getRegistrationNumber()));
         sendEmailSafe(student.getEmail(), subject, body);
     }
 
@@ -37,8 +41,8 @@ public class GrievanceNotificationService {
         String body = """
                 <p>Dear %s,</p>
                 <p>Your grievance "<b>%s</b>" has been assigned to <b>%s</b> and is now <b>%s</b>.</p>
-                """.formatted(student.getUsername(), grievance.getTitle(),
-                faculty != null ? faculty.getUsername() : "faculty", grievance.getStatus());
+                """.formatted(escape(student.getUsername()), escape(grievance.getTitle()),
+                        faculty != null ? escape(faculty.getUsername()) : "faculty", grievance.getStatus());
         sendEmailSafe(student.getEmail(), subject, body);
     }
 
@@ -53,7 +57,7 @@ public class GrievanceNotificationService {
         String body = """
                 <p>Dear %s,</p>
                 <p>The status of your grievance "<b>%s</b>" changed from <b>%s</b> to <b>%s</b>.</p>
-                """.formatted(student.getUsername(), grievance.getTitle(), from, to);
+                """.formatted(escape(student.getUsername()), escape(grievance.getTitle()), from, to);
         sendEmailSafe(student.getEmail(), subject, body);
     }
 
@@ -67,22 +71,28 @@ public class GrievanceNotificationService {
                 <p>Dear %s,</p>
                 <p>%s added a comment on your grievance "<b>%s</b>":</p>
                 <blockquote>%s</blockquote>
-                """.formatted(student.getUsername(), author.getUsername(), grievance.getTitle(), commentBody);
+                """.formatted(escape(student.getUsername()), escape(author.getUsername()),
+                        escape(grievance.getTitle()), escape(commentBody));
         sendEmailSafe(student.getEmail(), subject, body);
     }
 
     public void sendCommentEmailToFaculty(User faculty, Grievance grievance, User author, String commentBody) {
         log.info(IcrsLog.event("email.comment-to-faculty.prepare",
                 "grievanceId", grievance.getId(),
-                "facultyEmail", faculty.getEmail(),
-                "authorEmail", author.getEmail()));
+                "facultyEmail", faculty.getEmail()));
         String subject = "New student comment on grievance: " + grievance.getTitle();
         String body = """
                 <p>Hello %s,</p>
                 <p>%s commented on grievance "<b>%s</b>":</p>
                 <blockquote>%s</blockquote>
-                """.formatted(faculty.getUsername(), author.getUsername(), grievance.getTitle(), commentBody);
+                """.formatted(escape(faculty.getUsername()),
+                        grievance.hidesStudentIdentity() ? "The student" : escape(author.getUsername()),
+                        escape(grievance.getTitle()), escape(commentBody));
         sendEmailSafe(faculty.getEmail(), subject, body);
+    }
+
+    private static String escape(String value) {
+        return value == null ? "" : HtmlUtils.htmlEscape(value, StandardCharsets.UTF_8.name());
     }
 
     private void sendEmailSafe(String to, String subject, String body) {

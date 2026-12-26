@@ -278,8 +278,10 @@ public class GrievanceService {
     private void applyGrievanceDetails(Grievance grievance, Grievance grievanceDetails) {
         grievance.setTitle(grievanceDetails.getTitle());
         grievance.setDescription(grievanceDetails.getDescription());
-        grievance.setCategory(grievanceDetails.getCategory());
-        grievance.setSubcategory(grievanceDetails.getSubcategory());
+        if (grievanceDetails.getCategory() != null) {
+            grievance.setCategory(grievanceDetails.getCategory());
+            grievance.setSubcategory(grievanceDetails.getSubcategory());
+        }
     }
 
     private void applyAiMetadata(

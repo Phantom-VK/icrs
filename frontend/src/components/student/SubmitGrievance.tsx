@@ -97,10 +97,8 @@ const SubmitGrievance: React.FC = () => {
         registrationNumber,
       };
 
-      console.log("Submitting grievance payload:", payload);
 
-      const response = await grievanceService.submit(payload);
-      console.log("Backend response:", response);
+      await grievanceService.submit(payload);
 
       setSubmitted(true);
       enqueueSnackbar("Grievance submitted successfully", { variant: "success" });

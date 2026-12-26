@@ -5,6 +5,7 @@ import com.college.icrs.model.Priority;
 import com.college.icrs.model.Sentiment;
 import com.college.icrs.rag.GrievanceVectorDocumentFactory;
 import com.college.icrs.rag.GrievanceVectorDocumentFactory.ImportedGrievanceRecord;
+import com.college.icrs.service.CategoryCatalogDefinitions;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -66,6 +67,10 @@ public class GrievanceVectorImportService {
             int index = 0;
             for (JsonNode node : grievances) {
                 ImportedGrievanceRecord record = toRecord(node, index++);
+                if (CategoryCatalogDefinitions.isConfidentialCategory(record.category())) {
+                    log.info(IcrsLog.event("rag.import.confidential-skipped", "documentId", record.documentId()));
+                    continue;
+                }
                 documents.add(documentFactory.fromImportedRecord(record));
             }
             return documents;

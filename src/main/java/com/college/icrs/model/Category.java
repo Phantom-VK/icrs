@@ -34,4 +34,13 @@ public class Category {
 
     @OneToMany(mappedBy = "category", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<Subcategory> subcategories = new HashSet<>();
+
+    /** Cases in these categories must never be shown to, or reused for, other students. */
+    public boolean confidential() {
+        return Boolean.TRUE.equals(sensitive) || hidesIdentity();
+    }
+
+    public boolean hidesIdentity() {
+        return Boolean.TRUE.equals(hideIdentity);
+    }
 }

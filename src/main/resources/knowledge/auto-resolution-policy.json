@@ -1,21 +1,162 @@
 {
   "routineRules": [
     {
-      "name": "id-card-follow-up",
+      "name": "academic-exam-schedule",
+      "category": "Academic",
+      "subcategory": "Exams",
+      "matchAnyPhrases": [
+        "exam timetable",
+        "exam schedule",
+        "date sheet",
+        "when is my exam",
+        "exam date",
+        "timetable clash"
+      ]
+    },
+    {
+      "name": "academic-hall-ticket",
+      "category": "Academic",
+      "subcategory": "Exams",
+      "matchAnyPhrases": [
+        "hall ticket",
+        "admit card",
+        "download hall ticket",
+        "hall ticket not available"
+      ]
+    },
+    {
+      "name": "admin-id-card",
       "category": "Administrative",
       "subcategory": "Certificates",
       "matchAnyPhrases": [
         "id card",
-        "identity card"
+        "identity card",
+        "student id",
+        "replace id card",
+        "lost id card",
+        "id card renewal"
       ]
     },
     {
-      "name": "fee-receipt-follow-up",
+      "name": "admin-bonafide",
+      "category": "Administrative",
+      "subcategory": "Certificates",
+      "matchAnyPhrases": [
+        "bonafide certificate",
+        "bonafide letter",
+        "bonafide request",
+        "bonafide for passport"
+      ]
+    },
+    {
+      "name": "admin-transcript",
+      "category": "Administrative",
+      "subcategory": "Certificates",
+      "matchAnyPhrases": [
+        "transcript",
+        "marksheet copy",
+        "academic transcript",
+        "degree certificate copy"
+      ]
+    },
+    {
+      "name": "it-wifi",
+      "category": "IT Support",
+      "subcategory": "WiFi / Network",
+      "matchAnyPhrases": [
+        "wifi not working",
+        "cannot connect to wifi",
+        "vpn issue",
+        "network access",
+        "wifi disconnected",
+        "internet down"
+      ]
+    },
+    {
+      "name": "it-lms-email",
+      "category": "IT Support",
+      "subcategory": "LMS / Email",
+      "matchAnyPhrases": [
+        "lms not loading",
+        "cannot access moodle",
+        "college email not working",
+        "email login failed",
+        "lms portal error",
+        "moodle issue"
+      ]
+    },
+    {
+      "name": "it-lab-machines",
+      "category": "IT Support",
+      "subcategory": "Lab Machines",
+      "matchAnyPhrases": [
+        "lab computer not working",
+        "software missing in lab",
+        "lab desktop broken",
+        "lab printer not working",
+        "lab machine slow"
+      ]
+    },
+    {
+      "name": "hostel-room-allocation",
+      "category": "Hostel & Accommodation",
+      "subcategory": "Room Allocation",
+      "matchAnyPhrases": [
+        "room change",
+        "hostel allotment",
+        "room allocation",
+        "hostel room request",
+        "shift room"
+      ]
+    },
+    {
+      "name": "hostel-maintenance",
+      "category": "Hostel & Accommodation",
+      "subcategory": "Maintenance",
+      "matchAnyPhrases": [
+        "plumbing issue",
+        "electricity not working",
+        "room repair",
+        "cleanliness complaint",
+        "fan not working",
+        "geyser problem"
+      ]
+    },
+    {
+      "name": "hostel-mess",
+      "category": "Hostel & Accommodation",
+      "subcategory": "Mess",
+      "matchAnyPhrases": [
+        "food quality",
+        "mess bill",
+        "mess complaint",
+        "unhygienic food",
+        "mess menu",
+        "food poisoning"
+      ]
+    },
+    {
+      "name": "finance-fee-payment",
       "category": "Finance & Scholarships",
       "subcategory": "Fee Payment",
       "matchAnyPhrases": [
-        "receipt",
-        "payment receipt"
+        "fee payment failed",
+        "late fee waiver",
+        "pay fees online",
+        "fee receipt",
+        "payment receipt",
+        "tuition fee status"
+      ]
+    },
+    {
+      "name": "examination-hall-ticket",
+      "category": "Examinations",
+      "subcategory": "Hall Ticket",
+      "matchAnyPhrases": [
+        "hall ticket correction",
+        "hall ticket download error",
+        "hall ticket name mistake",
+        "hall ticket photo issue"
       ]
     }
   ]

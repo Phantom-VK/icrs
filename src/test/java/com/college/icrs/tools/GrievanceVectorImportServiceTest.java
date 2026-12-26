@@ -51,4 +51,27 @@ class GrievanceVectorImportServiceTest {
                 .containsEntry("commentSummary",
                         "Student: The issue affected assignment uploads for the whole floor. | IT Helpdesk: Gateway sessions were reset and the access point was checked after the complaint.");
     }
+
+    @Test
+    void skipsConfidentialCategories() throws Exception {
+        VectorStore vectorStore = mock(VectorStore.class);
+        GrievanceVectorImportService service = new GrievanceVectorImportService(
+                new ObjectMapper(),
+                vectorStore,
+                new GrievanceVectorDocumentFactory()
+        );
+        Path file = tempDir.resolve("confidential.json");
+        java.nio.file.Files.writeString(file, """
+                [
+                {"documentId":"hist-posh","title":"A","description":"B","category":"Harassment / PoSH"},
+                {"documentId":"hist-it","title":"C","description":"D","category":"IT Support"}
+                ]
+                """);
+
+        service.importFile(file, false);
+
+        org.mockito.ArgumentCaptor<List<Document>> documentsCaptor = org.mockito.ArgumentCaptor.forClass(List.class);
+        verify(vectorStore).add(documentsCaptor.capture());
+        assertThat(documentsCaptor.getValue()).extracting(Document::getId).containsExactly("hist-it");
+    }
 }

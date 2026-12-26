@@ -20,13 +20,15 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
-import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class AuthenticationService {
+
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -34,7 +36,6 @@ public class AuthenticationService {
     private final EmailService emailService;
     private final JwtService jwtService;
 
-    /** Register a new user and send verification email */
     public User signup(RegisterUserDto input) {
         log.info(IcrsLog.event("auth.signup.start", "email", input.getEmail(), "studentId", input.getStudentId()));
         if (userRepository.findByEmail(input.getEmail()).isPresent()) {
@@ -44,13 +45,13 @@ public class AuthenticationService {
 
         User user = new User();
 
-        user.setUsername(input.getUsername()); // full name (display)
-        user.setEmail(input.getEmail()); // login identity
+        user.setUsername(input.getUsername());
+        user.setEmail(input.getEmail());
         user.setPassword(passwordEncoder.encode(input.getPassword()));
         user.setDepartment(input.getDepartment());
         user.setStudentId(input.getStudentId());
         user.setRole(Role.STUDENT);
-        user.setEnabled(false); // must verify before login
+        user.setEnabled(false);
         user.setVerificationCode(generateVerificationCode());
         user.setVerificationCodeExpiresAt(LocalDateTime.now().plusMinutes(15));
 
@@ -61,7 +62,6 @@ public class AuthenticationService {
         return user;
     }
 
-    /** Login with email and password, returns JWT token + expiry */
     public LoginResponse login(LoginUserDto input) {
         log.info(IcrsLog.event("auth.login.start", "email", input.getEmail()));
         User user = userRepository.findByEmail(input.getEmail())
@@ -86,7 +86,6 @@ public class AuthenticationService {
 
     }
 
-    /** Verify user using email + verification code */
     public void verifyUser(VerifyUserDto input) {
         log.info(IcrsLog.event("auth.verify.start", "email", input.getEmail()));
         User user = userRepository.findByEmail(input.getEmail())
@@ -108,7 +107,6 @@ public class AuthenticationService {
         log.info(IcrsLog.event("auth.verify.completed", "email", user.getEmail()));
     }
 
-    /** Resend verification code for unverified accounts */
     public void resendVerificationCode(String email) {
         log.info(IcrsLog.event("auth.resend.start", "email", email));
         User user = userRepository.findByEmail(email)
@@ -126,7 +124,6 @@ public class AuthenticationService {
         log.info(IcrsLog.event("auth.resend.completed", "email", email));
     }
 
-    /** Send verification email */
     private void sendVerificationEmail(User user) {
         String subject = "ICRS Account Verification Code";
         String html = "<h2>Welcome to ICRS</h2>"
@@ -142,9 +139,8 @@ public class AuthenticationService {
         }
     }
 
-    /** Generate a secure random 6-digit code */
     private String generateVerificationCode() {
-        int code = ThreadLocalRandom.current().nextInt(100000, 1_000_000);
+        int code = SECURE_RANDOM.nextInt(100000, 1_000_000);
         return String.valueOf(code);
     }
 }

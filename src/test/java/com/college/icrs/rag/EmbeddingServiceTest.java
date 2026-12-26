@@ -13,7 +13,9 @@ import org.springframework.ai.vectorstore.VectorStore;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -50,6 +52,23 @@ class EmbeddingServiceTest {
                 GrievanceVectorDocumentFactory.COMMENT_SUMMARY_METADATA_KEY,
                 "Student: Issue persisted after first fix. | Admin: Verified final resolution."
         );
+    }
+
+    @Test
+    void removesRatherThanIndexesConfidentialGrievances() {
+        VectorStore vectorStore = mock(VectorStore.class);
+        EmbeddingService service = new EmbeddingService(
+                vectorStore,
+                new IcrsProperties(),
+                new GrievanceVectorDocumentFactory(),
+                mock(ResolvedGrievanceCommentSummaryService.class));
+        Grievance grievance = grievance();
+        grievance.getCategory().setSensitive(true);
+
+        service.indexGrievance(grievance);
+
+        verify(vectorStore).delete(List.of("55"));
+        verify(vectorStore, never()).add(anyList());
     }
 
     private Grievance grievance() {

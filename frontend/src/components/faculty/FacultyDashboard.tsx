@@ -39,8 +39,7 @@ const FacultyDashboard: React.FC = () => {
   useEffect(() => {
     const fetchGrievances = async () => {
       try {
-        const user = await authService.getCurrentUser();
-        console.log("Logged-in faculty:", user);
+        await authService.getCurrentUser();
 
         const res = await grievanceService.getAll();
         const grievanceItems = Array.isArray(res) ? res : res.content || [];
@@ -397,7 +396,9 @@ const FacultyDashboard: React.FC = () => {
                             <Typography variant="body2" fontWeight="bold">
                               {c.authorEmail === "ai.system@icrs.local"
                                 ? "AI System"
-                                : `${c.authorName || "User"} (${c.authorEmail || ""})`}
+                                : c.authorEmail
+                                  ? `${c.authorName || "User"} (${c.authorEmail})`
+                                  : c.authorName || "User"}
                             </Typography>
                             <Typography variant="body2" sx={{ whiteSpace: "pre-wrap" }}>
                               {c.body}

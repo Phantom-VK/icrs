@@ -160,6 +160,29 @@ class GrievanceServiceTest {
                 .sendStatusChangeEmail(student, resolved, Status.IN_PROGRESS, Status.RESOLVED);
     }
 
+    @Test
+    void shouldKeepTheCategoryWhenAnUpdateOmitsIt() {
+        Category category = new Category();
+        category.setName("Harassment / PoSH");
+        category.setHideIdentity(true);
+        Grievance stored = new Grievance();
+        stored.setId(80L);
+        stored.setTitle("Old title");
+        stored.setDescription("Old description");
+        stored.setCategory(category);
+        Grievance changes = new Grievance();
+        changes.setTitle("New title");
+        changes.setDescription("New description");
+
+        when(grievanceRepository.findById(80L)).thenReturn(Optional.of(stored));
+        when(grievanceRepository.save(stored)).thenReturn(stored);
+
+        Grievance updated = grievanceService.updateGrievance(80L, changes);
+
+        assertThat(updated.getTitle()).isEqualTo("New title");
+        assertThat(updated.getCategory()).isSameAs(category);
+    }
+
     private User user(Long id, String email, Role role) {
         return User.builder()
                 .id(id)

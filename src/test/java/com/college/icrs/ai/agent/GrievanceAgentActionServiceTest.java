@@ -163,6 +163,40 @@ class GrievanceAgentActionServiceTest {
         assertThat(confidenceCaptor.getValue()).isEqualTo(0.97d, within(0.0001d));
     }
 
+    @Test
+    void shouldRouteToManualReviewBelowTheConfidenceThreshold() {
+        stubReview(12L, grievance(12L, false, false, "IT Support", "WiFi / Network"));
+
+        grievanceAgentActionService.finalizeDecision(12L, null, 0.60d, true, "Reconnect.", "Note", 0.60d);
+
+        verify(grievanceService, never()).markResolvedByAi(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void shouldRouteToManualReviewWithoutResolutionText() {
+        stubReview(13L, grievance(13L, false, false, "IT Support", "WiFi / Network"));
+
+        grievanceAgentActionService.finalizeDecision(13L, null, 0.95d, true, "  ", "Note", 0.95d);
+
+        verify(grievanceService, never()).markResolvedByAi(any(), any(), any(), any(), any(), any());
+    }
+
+    // Current behaviour, pending decision 2 in PLAN.md: a routine rule overrides the model's "no".
+    @Test
+    void shouldLetARoutineRuleOverrideAModelRefusal() {
+        Grievance grievance = grievance(14L, false, false, "IT Support", "WiFi / Network");
+        when(grievanceService.getGrievanceById(14L)).thenReturn(grievance);
+        when(autoResolutionPolicyService.supportsRoutineAutoResolve(grievance)).thenReturn(true);
+
+        grievanceAgentActionService.finalizeDecision(14L, null, 0.95d, false, "Reconnect.", "Note", 0.95d);
+
+        verify(grievanceService).markResolvedByAi(eq(14L), eq("Reconnect."), eq("Note"), anyDouble(), anyString(), anyString());
+    }
+
+    private void stubReview(long id, Grievance grievance) {
+        when(grievanceService.getGrievanceById(id)).thenReturn(grievance);
+    }
+
     private Grievance grievance(long id, boolean sensitive, boolean hideIdentity, String categoryName, String subcategoryName) {
         Category category = new Category();
         category.setName(categoryName);

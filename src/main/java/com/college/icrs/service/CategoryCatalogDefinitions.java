@@ -48,6 +48,18 @@ public class CategoryCatalogDefinitions {
             ))
     );
 
+    public static List<String> confidentialCategoryNames() {
+        return CATALOG.stream()
+                .filter(category -> category.sensitive() || category.hideIdentity())
+                .map(CatalogCategoryDefinition::name)
+                .toList();
+    }
+
+    public static boolean isConfidentialCategory(String categoryName) {
+        return categoryName != null
+                && confidentialCategoryNames().stream().anyMatch(categoryName.trim()::equalsIgnoreCase);
+    }
+
     public List<CatalogCategoryDefinition> all() {
         return CATALOG;
     }
