@@ -189,7 +189,7 @@ Current high-level flow:
 
 RAG is one part of this flow: it supplies relevant prior grievance context to both model calls.
 
-A background scan revisits open grievances without a completed triage decision. It checks every 30 seconds by default (`icrs.ai.recovery-interval-ms`) and uses the same bounded queue as new submissions. This recovers cases interrupted by a restart or deferred when the queue is full.
+A background scan revisits open grievances without a completed triage decision. It checks every 30 seconds by default (`icrs.ai.recovery-interval-ms`) and uses the same bounded queue as new submissions. This recovers cases interrupted by a restart or deferred when the queue is full. Two limits apply: only cases created within `icrs.ai.recovery-max-age` (24 hours) are picked up, and a case whose result fails to save is tried three times per application run, then left to staff. The command line tools run with the scan off (`icrs.ai.recovery-enabled=false`).
 
 ## Useful Commands
 

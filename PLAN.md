@@ -111,6 +111,10 @@ Also changed: comment and status-history prompt sections are gone (empty for a n
 
 - [x] Recover open grievances without a completed decision after a restart or a full queue.
 - [x] Route confidential submissions directly to staff at HIGH priority without sending their text to the external model.
+- [x] Limit recovery to cases from the last 24 hours and three attempts per run. Without this, a result that failed to save was retried every 30s with no end, and any old open case was sent to the model and could be auto-closed.
+- [x] Send notification emails after the commit, so a rolled-back save announces nothing.
+- [x] Keep the scan off in the evaluation and import tools, and count a case routed to staff as finished in the evaluation.
+- [ ] **Decide:** should referring a student to an office count as resolving the case? The resolver prompt says it does. Also have code add the office details instead of the model writing them.
 - [x] Run a live smoke test on an isolated PostgreSQL database with synthetic grievances, RAG enabled, and sentiment disabled. DeepSeek returned six complete JSON responses as `deepseek-flash` for 5,290 reported tokens. Submission-to-decision times were 3.37s for Wi-Fi (LOW, auto-resolved), 1.96s for a grade dispute (MEDIUM, staff review), and 2.63s for a hostel electrical hazard (HIGH, staff review).
 - The Wi-Fi case closed with a support referral while the student still needed help. The reply supplied a phone number absent from the office guidance. The grade reply changed the office closing time from 4:00 PM to 4:30 PM and added an escalation deadline the guidance did not specify. Treat these as answer-quality findings from three cases.
 
