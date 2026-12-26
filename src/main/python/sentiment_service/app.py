@@ -1,8 +1,17 @@
+import os
+
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
-from transformers import pipeline
+
+from model_cache import is_cached
 
 MODEL_NAME = "siebert/sentiment-roberta-large-english"
+
+# Once downloaded, skip the Hugging Face Hub checks: they took startup from 3s to 148s.
+if is_cached(MODEL_NAME):
+    os.environ.setdefault("HF_HUB_OFFLINE", "1")
+
+from transformers import pipeline  # noqa: E402  (must follow the setting above)
 
 app = FastAPI(title="ICRS Sentiment Service", version="1.0.0")
 classifier = pipeline("sentiment-analysis", model=MODEL_NAME)
