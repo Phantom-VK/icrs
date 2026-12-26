@@ -147,6 +147,7 @@ Also changed: comment and status-history prompt sections are gone (empty for a n
 - [ ] Re-run both 100-case evaluations into a new folder and compare with the baseline. This uses paid API calls, so I'll ask first.
 - [ ] Note in the comparison that sensitive cases are no longer retrieved: 14 of the 100 historical cases are now skipped, so the re-run is not like-for-like.
 - [ ] Also note that auto-resolution now needs both the model and a rule. Only 7 of the 100 cases match any rule, and only 4 (RAG) or 3 (no RAG) of the 42 baseline auto-resolutions do, so expect the rate to fall far below 42%.
+- [ ] Cases routed to staff count as completed, so they raise the AI completion rate although no model saw them, and they still appear in the retrieval metrics. Report them separately.
 - [ ] Keep the original reports. The 42% figure applies only to `paper-baseline`.
 - [ ] Update the README and architecture docs, and add CI for backend tests and the frontend build.
 
