@@ -131,6 +131,16 @@ Still open, found during this phase:
 - [ ] Keep the original reports. The 42% figure applies only to `paper-baseline`.
 - [ ] Update the README and architecture docs, and add CI for backend tests and the frontend build.
 
+## Later: Jev and CDMs (notes only, not scheduled)
+Decided 2026-12-26: keep as knowledge and revisit later. Nothing below is approved work. Vendor facts were read that day and may have changed.
+- **What they are:** models that answer typed questions about a text (yes/no, pick one, rate) with probabilities. Jev is TypeSafe's. CDMs ("Constrained Decoding Models") are ScaleDown's.
+- **One request format:** Jev, ScaleDown Classify and llama.cpp `/v1/systemone` all take `state` + `questions` (`noul`, `choice`, `score`). Base URL, path, auth header and model name differ, so one client could cover them. Docs: [TypeSafe](https://docs.typesafe.ai/introduction/quickstart), [ScaleDown](https://docs.scaledown.ai/api-reference/decisions.md), [llama.cpp](https://huggingface.co/blog/ggml-org/decision-models-in-llamacpp).
+- **Fit here:** candidates for priority, auto-resolve and sentiment. Title, student reply and internal note still need a text model. No current need for ScaleDown's Extract, Summarize, Compress or Toolcall.
+- **Local option:** small open models (Julia-1, Laya) keep case text on this machine. Speed and accuracy are untested here.
+- **Privacy:** TypeSafe says it does not train on requests. The ScaleDown pages read say nothing on training or retention.
+- **Test data:** the 100 live cases have no correct answers. `evaluation/human-evaluation-template.json` labels 20 (who labelled them is not confirmed).
+- **Proposed, not agreed:** compare outside the app first (option A). Score each model's raw answer, and tune a separate confidence threshold per model, since 0.70 will not carry over.
+
 ## Done when
 - [ ] All tests pass, and an empty database starts from migrations alone.
 - [ ] Submit, AI decision, staff review and comments work end to end in the browser.
