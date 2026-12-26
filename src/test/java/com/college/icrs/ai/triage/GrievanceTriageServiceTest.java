@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -51,7 +52,6 @@ class GrievanceTriageServiceTest {
     @BeforeEach
     void setUp() {
         category.setName("IT Support");
-        category.setSensitive(true);
         category.setHideIdentity(false);
         User staff = new User();
         staff.setEmail("desk@college.edu");
@@ -76,7 +76,7 @@ class GrievanceTriageServiceTest {
         service().triage(5L);
 
         assertThat(prompts).allSatisfy(prompt -> assertThat(prompt)
-                .contains("sensitiveCategory: true", "hideIdentity: false", "SIMILAR-CASE"));
+                .contains("sensitiveCategory: false", "hideIdentity: false", "SIMILAR-CASE"));
     }
 
     @Test
@@ -143,6 +143,41 @@ class GrievanceTriageServiceTest {
 
         assertThat(prompts).isEmpty();
         verifyNoInteractions(writer);
+    }
+
+    @Test
+    void routesSensitiveCasesWithoutSendingAnyTextToTriageIntegrations() {
+        category.setSensitive(true);
+        assertRoutesDirectlyToStaff();
+    }
+
+    @Test
+    void routesHiddenIdentityCasesWithoutSendingAnyTextToTriageIntegrations() {
+        category.setHideIdentity(true);
+        assertRoutesDirectlyToStaff();
+    }
+
+    @Test
+    void skipsPreviouslyTriagedCases() {
+        grievance.setAiDecisionAt(LocalDateTime.now());
+
+        service().triage(5L);
+
+        assertThat(prompts).isEmpty();
+        verifyNoInteractions(writer);
+    }
+
+    private void assertRoutesDirectlyToStaff() {
+        SentimentAnalysisService sentiment = mock(SentimentAnalysisService.class);
+        RagService rag = mock(RagService.class);
+        ResolutionGuidanceService guidance = mock(ResolutionGuidanceService.class);
+        GrievanceClassifier classifier = mock(GrievanceClassifier.class);
+        GrievanceResolver resolver = mock(GrievanceResolver.class);
+        new GrievanceTriageService(grievanceService, sentiment, rag, guidance, classifier, resolver,
+                writer, new IcrsProperties()).triage(5L);
+
+        verify(grievanceService).routeConfidentialGrievanceToStaff(5L);
+        verifyNoInteractions(sentiment, rag, guidance, classifier, resolver, writer);
     }
 
     private record Saved(TriageContext context, Classification classification, Resolution resolution) {

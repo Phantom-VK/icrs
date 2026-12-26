@@ -19,6 +19,8 @@ import java.util.List;
 @NoArgsConstructor
 public class Grievance {
 
+    public static final String CONFIDENTIAL_STAFF_ROUTING = "CONFIDENTIAL_STAFF_ROUTING";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long id;
@@ -97,7 +99,7 @@ public class Grievance {
     private List<StatusHistory> statusHistory = new ArrayList<>();
 
     public boolean confidential() {
-        return category != null && category.confidential();
+        return CONFIDENTIAL_STAFF_ROUTING.equals(aiDecisionSource) || (category != null && category.confidential());
     }
 
     public boolean hidesStudentIdentity() {

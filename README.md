@@ -13,7 +13,7 @@ The project consists of:
 - lets students submit, track, and discuss grievances
 - supports faculty/admin review, assignment, comments, and status updates
 - uses JWT-based authentication and role-based access control
-- runs an AI triage pipeline on every new grievance
+- runs AI triage on non-confidential grievances and routes confidential cases directly to staff at HIGH priority
 - performs ML-based sentiment analysis using a local Python service
 - classifies grievances and generates AI-based resolution suggestions
 - auto-resolves a case only when the model recommends it and a routine rule also matches
@@ -169,7 +169,7 @@ The frontend runs on `http://localhost:5173`.
 
 ## AI Workflow
 
-The AI layer is a fixed pipeline: each new grievance takes the same steps in order, with two model calls.
+The AI layer runs a fixed pipeline with two model calls for non-confidential grievances. Confidential categories, including Harassment / PoSH and Discipline & Safety, go directly to the designated staff office at HIGH priority. Their text is excluded from both model calls and similar-case retrieval.
 
 It uses:
 - LangChain4j for model calls and structured outputs
@@ -188,6 +188,8 @@ Current high-level flow:
 8. a case is auto-resolved only if the model recommends it, a routine rule matches, the confidence is high enough and the category is not sensitive; all others remain in manual review with AI-generated guidance attached
 
 RAG is one part of this flow: it supplies relevant prior grievance context to both model calls.
+
+A background scan revisits open grievances without a completed triage decision. It checks every 30 seconds by default (`icrs.ai.recovery-interval-ms`) and uses the same bounded queue as new submissions. This recovers cases interrupted by a restart or deferred when the queue is full.
 
 ## Useful Commands
 

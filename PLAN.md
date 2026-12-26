@@ -9,7 +9,7 @@
 1. **Remove LangGraph4j and the planner agent?** Decided: yes. The paper version is tagged `paper-baseline`.
 2. **May a keyword rule close a case when the AI said no?** Decided: no. A case closes only if the model says yes and a rule matches.
 3. **Drop risky phrases from the new policy?** Decided: yes. "food poisoning", "unhygienic food" and "electricity not working" are removed.
-4. **Send harassment and discipline cases to the external LLM?** They are sent today. *Recommend: no. Mark them HIGH and route straight to staff.*
+4. **Send harassment and discipline cases to the external LLM?** Decided: route them directly to staff at HIGH priority.
 5. **Delete the 11 merged local branches?** *Recommend: yes, local only.*
 
 ## Live AI test (2026-12-26)
@@ -106,6 +106,13 @@ Done 2026-12-26 on `vikram/chore/phase-3-dead-code`. The app booted on a throwaw
 - [x] **Measured:** AI code 2,098 → 1,033 lines. Model calls per case: at least 3 → 2 (fake model; latency with the real one not measured).
 
 Also changed: comment and status-history prompt sections are gone (empty for a new case), the policy signals no longer carry the assignee's address (office guidance still includes the office contact address, which is the same one for seeded accounts, and it now reaches every resolver prompt so students can be told where to go), an unknown priority becomes MEDIUM, 4 AI worker threads instead of 2.
+
+## Before Phase 5
+
+- [x] Recover open grievances without a completed decision after a restart or a full queue.
+- [x] Route confidential submissions directly to staff at HIGH priority without sending their text to the external model.
+- [x] Run a live smoke test on an isolated PostgreSQL database with synthetic grievances, RAG enabled, and sentiment disabled. DeepSeek returned six complete JSON responses as `deepseek-flash` for 5,290 reported tokens. Submission-to-decision times were 3.37s for Wi-Fi (LOW, auto-resolved), 1.96s for a grade dispute (MEDIUM, staff review), and 2.63s for a hostel electrical hazard (HIGH, staff review).
+- The Wi-Fi case closed with a support referral while the student still needed help. The reply supplied a phone number absent from the office guidance. The grade reply changed the office closing time from 4:00 PM to 4:30 PM and added an escalation deadline the guidance did not specify. Treat these as answer-quality findings from three cases.
 
 ## Phase 5: Backend structure
 - [ ] Split `GrievanceService` (342 lines): move AI writes to `TriageResultWriter` and pass one record instead of 6–8 parameters.
