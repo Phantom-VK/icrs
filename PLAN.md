@@ -6,7 +6,7 @@
 **Baseline (2026-12-26, before any fix):** 28/28 backend tests pass; frontend build passes; `npm run lint` already fails with 25 errors. Needs JDK 25.
 
 ## Decisions for you
-1. **Remove LangGraph4j and the planner agent?** All four paper drafts mention LangGraph, and at least three name `GrievanceWorkflowGraph` and `GrievanceContextPlannerAgent`. *Recommend: yes, after tagging the paper version.* Blocks Phase 4 only.
+1. **Remove LangGraph4j and the planner agent?** Decided: yes. The paper version is tagged `paper-baseline`.
 2. **May a keyword rule close a case when the AI said no?** Decided: no. A case closes only if the model says yes and a rule matches.
 3. **Drop risky phrases from the new policy?** Decided: yes. "food poisoning", "unhygienic food" and "electricity not working" are removed.
 4. **Send harassment and discipline cases to the external LLM?** They are sent today. *Recommend: no. Mark them HIGH and route straight to staff.*
@@ -90,26 +90,22 @@ Done 2026-12-26 on `vikram/chore/phase-3-dead-code`. The app booted on a throwaw
 ## Phase 4: Streamlined agent
 **Flow:** submit → save → background job → sentiment → similar cases → classify → resolve → policy gate → one final save.
 
-**Target files in `ai/`:**
-- `GrievanceTriageService`: runs the steps in order, in plain readable Java.
-- `TriageContext`: an immutable record that replaces the string-keyed `GrievanceAgentState`.
-- `GrievanceClassifier` and `GrievanceResolver`: LangChain4j interfaces returning records.
-- `GuidanceTools`: one real `@Tool` for office guidance, called by the resolver. This keeps it agentic.
-- `AutoResolutionGate`: the only place that decides whether a case can close.
-- `TriageResultWriter`: the only AI class that writes to the database.
-- `SentimentClient` and `AiModelConfig`: the HTTP client and the model settings.
+**Done on `vikram/refactor/phase-4-triage`**, in `ai/triage/`: `GrievanceTriageService`, `TriageContext`, `GrievanceClassifier`, `GrievanceResolver`, `AutoResolutionGate`, `TriageResultWriter`. `AiClient` is now `AiModelConfig`. `SentimentAnalysisService` kept its name.
 
-**Steps:**
-- [ ] Spike: check that DeepSeek accepts tools together with JSON output. If not, load guidance in code before the resolver call.
-- [ ] Build the new service beside the old one, using fake models in tests.
-- [ ] Keep DB transactions short: read, close, call the LLM, then write once.
-- [ ] Write all AI fields together. The evaluation treats `aiDecisionAt` as "finished", so an early write would record incomplete results.
-- [ ] Re-read the status before saving, so the AI never overwrites a staff change.
-- [ ] Rely on the model client's timeout. The outer `orTimeout` doesn't cancel the underlying call. Log the root cause, not `CompletionException`.
-- [ ] Remove duplicated prompt headings and set token limits in one place.
-- [ ] Switch over, then delete the graph, node handler, node names, state, tools facade, planner, context service and `ContextCollectionResult`.
-- [ ] Remove both LangGraph4j dependencies.
-- [ ] **Expected result:** roughly half the AI code and at least one fewer LLM call per case. Measure both.
+**Changed from the plan:** no `GuidanceTools`. A model-chosen tool costs a second round trip for a local lookup, so guidance is loaded in code (decided 2026-12-26: speed and robustness come first). The model chooses no tools.
+
+- [x] Spike for tools with JSON output: not needed without the tool.
+- [x] Build the new service, using fake models in tests.
+- [x] Keep DB transactions short: read, close, call the LLM, then write once.
+- [x] Write all AI fields together.
+- [x] Lock and re-read the row before saving, so the AI never overwrites a staff change. The old code did: a case rejected mid-call ended up `RESOLVED`.
+- [x] Rely on the model client's timeout: 30s and one retry (was 90s, two retries and an outer timeout that cancelled nothing).
+- [x] Remove duplicated prompt headings, and set the token limit in one place (400; a hardcoded 220 overrode it).
+- [x] Delete the graph, node handler, node names, state, tools facade, planner, context service and `ContextCollectionResult`.
+- [x] Remove both LangGraph4j dependencies.
+- [x] **Measured:** AI code 2,098 → 1,033 lines. Model calls per case: at least 3 → 2 (fake model; latency with the real one not measured).
+
+Also changed: comment and status-history prompt sections are gone (empty for a new case), the assignee's address is not sent, an unknown priority becomes MEDIUM, 4 AI worker threads instead of 2.
 
 ## Phase 5: Backend structure
 - [ ] Split `GrievanceService` (342 lines): move AI writes to `TriageResultWriter` and pass one record instead of 6–8 parameters.

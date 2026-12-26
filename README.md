@@ -1,6 +1,6 @@
 # Intelligent College Redressal System (ICRS)
 
-ICRS is a full-stack grievance redressal platform for colleges. It provides role-based grievance handling for students, faculty, and admins, and adds an agentic AI workflow for sentiment analysis, contextual reasoning, classification, AI-generated resolution guidance, and guarded auto-resolution for routine cases.
+ICRS is a full-stack grievance redressal platform for colleges. It provides role-based grievance handling for students, faculty, and admins, and adds an AI triage pipeline for sentiment analysis, similar-case retrieval, classification, AI-generated resolution guidance, and guarded auto-resolution for routine cases.
 
 The project consists of:
 - a Spring Boot backend
@@ -13,11 +13,10 @@ The project consists of:
 - lets students submit, track, and discuss grievances
 - supports faculty/admin review, assignment, comments, and status updates
 - uses JWT-based authentication and role-based access control
-- runs an agentic AI workflow using LangGraph
+- runs an AI triage pipeline on every new grievance
 - performs ML-based sentiment analysis using a local Python service
 - classifies grievances and generates AI-based resolution suggestions
 - auto-resolves a case only when the model recommends it and a routine rule also matches
-- plans and uses extra context tools when needed during AI processing
 - stores one embedding per grievance in PostgreSQL using `pgvector`
 - retrieves similar grievances to support AI decisions
 - uses a JSON-backed knowledge base for office/faculty routing guidance
@@ -34,12 +33,10 @@ The project consists of:
 - PostgreSQL
 - Spring AI
 - LangChain4j
-- LangGraph4j
 - JWT (`jjwt`)
 
 ### AI / ML
-- LangGraph-based agentic workflow orchestration
-- LangChain4j for LLM integration and tool calling
+- LangChain4j for LLM integration and structured outputs
 - DeepSeek-compatible OpenAI API endpoint for chat generation
 - AI-driven classification and resolution generation
 - ML-based sentiment analysis through a local Python service
@@ -110,7 +107,6 @@ support.email.pass=your-email-app-password
 ai.apikey=your-ai-api-key
 ai.baseurl=https://api.deepseek.com
 ai.modelname=deepseek-chat
-ai.temperature=0.0
 
 icrs.seed.staff-password=choose-a-strong-password
 ```
@@ -173,11 +169,10 @@ The frontend runs on `http://localhost:5173`.
 
 ## AI Workflow
 
-The current AI layer is centered on a bounded agentic workflow rather than a simple one-shot prompt.
+The AI layer is a fixed pipeline: each new grievance takes the same steps in order, with two model calls.
 
 It uses:
-- LangGraph for workflow orchestration
-- LangChain4j for model calls, structured outputs, and tool calling
+- LangChain4j for model calls and structured outputs
 - a local ML sentiment service for emotional tone analysis
 - AI-based classification and resolution generation
 - `pgvector` retrieval to supply similar past grievance context
@@ -185,13 +180,14 @@ It uses:
 Current high-level flow:
 1. a grievance is created in the backend
 2. the backend stores one canonical vector document for the grievance
-3. an async AI workflow starts
-4. the workflow runs sentiment analysis through the Python ML service
-5. the LangGraph workflow retrieves similar past grievances and plans extra context calls when needed
-6. the AI classifies the grievance, generates a resolution or routing suggestion, and applies policy checks
-7. a case is auto-resolved only if the model recommends it, a routine rule matches, the confidence is high enough and the category is not sensitive; all others remain in manual review with AI-generated guidance attached
+3. a background job starts
+4. it runs sentiment analysis through the Python ML service
+5. it retrieves similar past grievances and the office guidance for the category
+6. the AI classifies the grievance, then generates a resolution or routing suggestion
+7. one database write saves the result; if staff changed the status in the meantime, their decision stands
+8. a case is auto-resolved only if the model recommends it, a routine rule matches, the confidence is high enough and the category is not sensitive; all others remain in manual review with AI-generated guidance attached
 
-RAG is one part of this flow. It supports the AI layer by supplying relevant prior grievance context, but the main behavior of the system comes from the agentic workflow, sentiment analysis, and AI-assisted decision pipeline.
+RAG is one part of this flow: it supplies relevant prior grievance context to both model calls.
 
 ## Useful Commands
 
@@ -244,7 +240,7 @@ The current implementation includes:
 - grievance lifecycle management
 - role-based dashboards
 - email notifications
-- LangGraph-orchestrated agentic AI workflow
+- two-call AI triage pipeline
 - ML-based sentiment analysis
 - AI-generated classification and resolution guidance
 - guarded auto-resolution for routine cases
