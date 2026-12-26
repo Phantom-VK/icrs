@@ -75,6 +75,7 @@ Still open, found during this phase:
 - [ ] The policy context sends the assigned staff member's email address to the LLM. Fix it in Phase 4.
 - [ ] Restored comment notes carry resolved cases' comment text into other cases' prompts, including anything typed there.
 - [ ] Vectors indexed earlier still store author names until re-indexed. Cases in the database no longer read them.
+- [ ] Imported historical cases keep comment authors as written in the import file, so any names there still reach prompts.
 - [ ] The frontend drops a rejected token but stays on the page: the redirect in `apiClient.ts` is commented out (Phase 7).
 
 ## Phase 3: Delete dead code
