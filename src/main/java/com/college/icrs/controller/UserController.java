@@ -11,7 +11,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/users")
-@CrossOrigin(origins = "http://localhost:3000")
 @lombok.RequiredArgsConstructor
 public class UserController {
 

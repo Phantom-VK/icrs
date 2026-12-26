@@ -32,8 +32,7 @@ public class JWTAuthenticationFilter extends OncePerRequestFilter {
             "/auth/login",
             "/auth/verify",
             "/auth/resend",
-            "/error",
-            "/actuator"
+            "/error"
     );
 
     /** Skip JWT filtering for public endpoints */
