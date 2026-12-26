@@ -120,6 +120,12 @@ public class OperationalEvaluationService {
         return new OperationalEvaluationReport(summary, metrics, results);
     }
 
+    /** A confidential case goes straight to staff and never gets an AI decision time. */
+    static boolean isDecided(GrievanceResponseDTO grievance) {
+        return grievance.getAiDecisionAt() != null
+                || Grievance.CONFIDENTIAL_STAFF_ROUTING.equals(grievance.getAiDecisionSource());
+    }
+
     private OperationalEvaluationResult runSingleCase(
             RestClient restClient,
             String bearerToken,
@@ -143,7 +149,7 @@ public class OperationalEvaluationService {
                 );
             }
 
-            if (latest.getAiDecisionAt() == null && icrsProperties.getAi().isEnabled()) {
+            if (!isDecided(latest) && icrsProperties.getAi().isEnabled()) {
                 return buildTimeoutResult(
                         liveCase,
                         latest.getId(),
@@ -300,7 +306,7 @@ public class OperationalEvaluationService {
     }
 
     private boolean isAiComplete(GrievanceResponseDTO grievance) {
-        return grievance != null && (!icrsProperties.getAi().isEnabled() || grievance.getAiDecisionAt() != null);
+        return grievance != null && (!icrsProperties.getAi().isEnabled() || isDecided(grievance));
     }
 
     private List<OperationalEvaluationRetrievedReference> retrievedReferences(OperationalEvaluationLiveCase liveCase, long grievanceId) {
