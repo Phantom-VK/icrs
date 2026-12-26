@@ -33,6 +33,7 @@ public class RagService {
     private final IcrsProperties properties;
     private final EmbeddingService embeddingService;
     private final GrievanceRepository grievanceRepository;
+    private final ResolvedGrievanceCommentSummaryService commentSummaryService;
 
     public List<GrievanceContext> retrieveSimilar(Grievance grievance) {
         if (grievance == null || !properties.getAi().getRag().isEnabled()) {
@@ -118,6 +119,8 @@ public class RagService {
                         context.setPriority(grievance.getPriority());
                         context.setSentiment(grievance.getSentiment());
                         context.setResolutionText(grievance.getAiResolutionText());
+                        // Rebuilt from the database: vectors indexed earlier still carry author names.
+                        context.setCommentSummary(commentSummaryService.summarizeForEmbedding(grievance));
                         context.setSource("application-grievance");
                         context.setSimilarityScore(document.getScore());
                         return context;
