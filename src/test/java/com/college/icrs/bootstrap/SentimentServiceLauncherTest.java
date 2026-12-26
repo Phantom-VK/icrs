@@ -6,10 +6,12 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class SentimentServiceLauncherTest {
 
@@ -36,6 +38,17 @@ class SentimentServiceLauncherTest {
         } finally {
             children.forEach(ProcessHandle::destroyForcibly);
         }
+    }
+
+    @Test
+    void stopsWaitingOnceTheServiceHasExited() throws Exception {
+        Process crashed = new ProcessBuilder("false").start();
+        crashed.waitFor();
+
+        boolean healthy = assertTimeoutPreemptively(Duration.ofSeconds(5),
+                () -> SentimentLauncherSupport.waitForSentimentService(crashed, "http://127.0.0.1:1", 60_000));
+
+        assertThat(healthy).isFalse();
     }
 
     private List<ProcessHandle> waitForChildren(Process shell) throws InterruptedException {

@@ -47,10 +47,11 @@ public final class SentimentServiceLauncher {
 
             Runtime.getRuntime().addShutdownHook(new Thread(() -> stop(process)));
 
-            if (SentimentLauncherSupport.waitForSentimentService(config.baseUrl(), config.startupWaitMs())) {
+            if (SentimentLauncherSupport.waitForSentimentService(process, config.baseUrl(), config.startupWaitMs())) {
                 log.info("Sentiment service auto-started successfully at {}", config.baseUrl());
             } else {
-                log.warn("Sentiment service process started but health check did not pass within {} ms", config.startupWaitMs());
+                log.warn("Sentiment service did not become healthy (process running: {}, wait limit: {} ms)",
+                        process.isAlive(), config.startupWaitMs());
             }
         } catch (Exception e) {
             log.warn("Failed to auto-start sentiment service: {}", e.getMessage());
