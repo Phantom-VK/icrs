@@ -21,6 +21,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.LocalDateTime;
 
 @Service
@@ -29,6 +30,7 @@ import java.time.LocalDateTime;
 public class AuthenticationService {
 
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    private static final Duration VERIFICATION_CODE_LIFETIME = Duration.ofMinutes(15);
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -53,7 +55,7 @@ public class AuthenticationService {
         user.setRole(Role.STUDENT);
         user.setEnabled(false);
         user.setVerificationCode(generateVerificationCode());
-        user.setVerificationCodeExpiresAt(LocalDateTime.now().plusMinutes(15));
+        user.setVerificationCodeExpiresAt(LocalDateTime.now().plus(VERIFICATION_CODE_LIFETIME));
 
         userRepository.save(user);
         sendVerificationEmail(user);
@@ -81,7 +83,7 @@ public class AuthenticationService {
                 jwtToken,
                 jwtService.getExpirationTime(),
                 user.getRole().name(),
-                user.getUsername(),
+                user.getDisplayName(),
                 user.getEmail());
 
     }
@@ -117,7 +119,7 @@ public class AuthenticationService {
         }
 
         user.setVerificationCode(generateVerificationCode());
-        user.setVerificationCodeExpiresAt(LocalDateTime.now().plusMinutes(10));
+        user.setVerificationCodeExpiresAt(LocalDateTime.now().plus(VERIFICATION_CODE_LIFETIME));
         userRepository.save(user);
 
         sendVerificationEmail(user);
@@ -128,7 +130,7 @@ public class AuthenticationService {
         String subject = "ICRS Account Verification Code";
         String html = "<h2>Welcome to ICRS</h2>"
                 + "<p>Your verification code is: <b>" + user.getVerificationCode() + "</b></p>"
-                + "<p>This code will expire in 15 minutes.</p>";
+                + "<p>This code will expire in " + VERIFICATION_CODE_LIFETIME.toMinutes() + " minutes.</p>";
 
         try {
             emailService.sendVerificationEmail(user.getEmail(), subject, html);

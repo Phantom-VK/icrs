@@ -39,6 +39,13 @@ class GrievanceNotificationServiceTest {
         assertThat(body.getValue()).contains("&lt;img src=x&gt;", "Fees &lt;b&gt;").doesNotContain("<img");
     }
 
+    @Test
+    void addressesPeopleByNameNotEmailAddress() {
+        service.sendAssignmentEmail(student, faculty, grievance("Fees", false));
+
+        assertThat(sentBody(student.getEmail())).contains("Dear Asha", "ICC Committee").doesNotContain("@");
+    }
+
     private String sentBody(String recipient) {
         ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
         verify(emailService).sendAsync(eq(recipient), anyString(), body.capture());

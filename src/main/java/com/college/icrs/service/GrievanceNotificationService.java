@@ -26,7 +26,7 @@ public class GrievanceNotificationService {
                 <p>Dear %s,</p>
                 <p>Your grievance "<b>%s</b>" has been submitted with status <b>%s</b>.</p>
                 <p>Registration number: %s</p>
-                """.formatted(escape(student.getUsername()), escape(grievance.getTitle()), grievance.getStatus(),
+                """.formatted(escape(student.getDisplayName()), escape(grievance.getTitle()), grievance.getStatus(),
                         escape(grievance.getRegistrationNumber()));
         sendEmailSafe(student.getEmail(), subject, body);
     }
@@ -41,8 +41,8 @@ public class GrievanceNotificationService {
         String body = """
                 <p>Dear %s,</p>
                 <p>Your grievance "<b>%s</b>" has been assigned to <b>%s</b> and is now <b>%s</b>.</p>
-                """.formatted(escape(student.getUsername()), escape(grievance.getTitle()),
-                        faculty != null ? escape(faculty.getUsername()) : "faculty", grievance.getStatus());
+                """.formatted(escape(student.getDisplayName()), escape(grievance.getTitle()),
+                        faculty != null ? escape(faculty.getDisplayName()) : "faculty", grievance.getStatus());
         sendEmailSafe(student.getEmail(), subject, body);
     }
 
@@ -57,7 +57,7 @@ public class GrievanceNotificationService {
         String body = """
                 <p>Dear %s,</p>
                 <p>The status of your grievance "<b>%s</b>" changed from <b>%s</b> to <b>%s</b>.</p>
-                """.formatted(escape(student.getUsername()), escape(grievance.getTitle()), from, to);
+                """.formatted(escape(student.getDisplayName()), escape(grievance.getTitle()), from, to);
         sendEmailSafe(student.getEmail(), subject, body);
     }
 
@@ -71,7 +71,7 @@ public class GrievanceNotificationService {
                 <p>Dear %s,</p>
                 <p>%s added a comment on your grievance "<b>%s</b>":</p>
                 <blockquote>%s</blockquote>
-                """.formatted(escape(student.getUsername()), escape(author.getUsername()),
+                """.formatted(escape(student.getDisplayName()), escape(author.getDisplayName()),
                         escape(grievance.getTitle()), escape(commentBody));
         sendEmailSafe(student.getEmail(), subject, body);
     }
@@ -85,8 +85,8 @@ public class GrievanceNotificationService {
                 <p>Hello %s,</p>
                 <p>%s commented on grievance "<b>%s</b>":</p>
                 <blockquote>%s</blockquote>
-                """.formatted(escape(faculty.getUsername()),
-                        grievance.hidesStudentIdentity() ? "The student" : escape(author.getUsername()),
+                """.formatted(escape(faculty.getDisplayName()),
+                        grievance.hidesStudentIdentity() ? "The student" : escape(author.getDisplayName()),
                         escape(grievance.getTitle()), escape(commentBody));
         sendEmailSafe(faculty.getEmail(), subject, body);
     }

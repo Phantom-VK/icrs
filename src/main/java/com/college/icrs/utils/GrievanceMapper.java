@@ -80,10 +80,10 @@ public class GrievanceMapper {
         }
         // Map user names
         if (grievance.getStudent() != null && !hideIdentity) {
-            dto.setStudentName(grievance.getStudent().getUsername());
+            dto.setStudentName(grievance.getStudent().getDisplayName());
         }
         if (grievance.getAssignedTo() != null) {
-            dto.setAssignedToName(grievance.getAssignedTo().getUsername());
+            dto.setAssignedToName(grievance.getAssignedTo().getDisplayName());
         }
 
         dto.setCreatedAt(grievance.getCreatedAt());
@@ -119,7 +119,7 @@ public class GrievanceMapper {
         item.setToStatus(history.getToStatus() != null ? history.getToStatus().name() : null);
         item.setChangedAt(history.getChangedAt());
         if (history.getActor() != null && !history.getActor().equals(hiddenStudent)) {
-            item.setActorName(history.getActor().getUsername());
+            item.setActorName(history.getActor().getDisplayName());
         }
         item.setReason(history.getReason());
         return item;

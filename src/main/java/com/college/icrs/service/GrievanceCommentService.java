@@ -127,7 +127,7 @@ public class GrievanceCommentService {
         dto.setId(comment.getId());
         dto.setBody(comment.getBody());
         if (comment.getAuthor() != null) {
-            dto.setAuthorName(comment.getAuthor().getUsername());
+            dto.setAuthorName(comment.getAuthor().getDisplayName());
             dto.setAuthorEmail(comment.getAuthor().getEmail());
         }
         dto.setCreatedAt(comment.getCreatedAt());

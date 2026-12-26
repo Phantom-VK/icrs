@@ -36,7 +36,7 @@ public class AuthenticationController {
         Map<String, Object> response = new HashMap<>();
         response.put("id", user.getId());
         response.put("email", user.getEmail());
-        response.put("username", user.getUsername());
+        response.put("username", user.getDisplayName());
         response.put("department", user.getDepartment());
         response.put("studentId", user.getStudentId());
         response.put("enabled", user.isEnabled());
