@@ -3,15 +3,19 @@ package com.college.icrs.service;
 import com.college.icrs.model.Category;
 import com.college.icrs.model.Grievance;
 import com.college.icrs.model.Role;
+import com.college.icrs.model.Status;
 import com.college.icrs.model.User;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 class GrievanceNotificationServiceTest {
 
@@ -44,6 +48,21 @@ class GrievanceNotificationServiceTest {
         service.sendAssignmentEmail(student, faculty, grievance("Fees", false));
 
         assertThat(sentBody(student.getEmail())).contains("Dear Asha", "ICC Committee").doesNotContain("@");
+    }
+
+    @Test
+    void holdsAnEmailUntilTheSaveItReportsHasCommitted() {
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            service.sendStatusChangeEmail(student, grievance("Fees", false), Status.IN_PROGRESS, Status.RESOLVED);
+            verifyNoInteractions(emailService);
+
+            TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
+
+            assertThat(sentBody(student.getEmail())).contains("RESOLVED");
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
     }
 
     private String sentBody(String recipient) {

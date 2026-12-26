@@ -7,6 +7,8 @@ import com.college.icrs.model.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.util.HtmlUtils;
 
 import java.nio.charset.StandardCharsets;
@@ -95,7 +97,21 @@ public class GrievanceNotificationService {
         return value == null ? "" : HtmlUtils.htmlEscape(value, StandardCharsets.UTF_8.name());
     }
 
+    /** Inside a transaction the email waits for the commit, so a rolled-back change is never announced. */
     private void sendEmailSafe(String to, String subject, String body) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            dispatch(to, subject, body);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                dispatch(to, subject, body);
+            }
+        });
+    }
+
+    private void dispatch(String to, String subject, String body) {
         try {
             emailService.sendAsync(to, subject, body);
         } catch (Exception e) {
