@@ -49,10 +49,8 @@ const TrackGrievance: React.FC = () => {
     const fetchGrievances = async () => {
       setOverlay(true);
       try {
-        console.log("Fetching grievances for logged-in student...");
         const data = await grievanceService.getMyGrievances();
         setGrievances(data || []);
-        console.log("Fetched grievances:", data);
 
         // auto-expand if id query param present
         const params = new URLSearchParams(location.search);

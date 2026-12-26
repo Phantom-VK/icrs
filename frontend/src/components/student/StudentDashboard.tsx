@@ -28,15 +28,13 @@ const StudentDashboard: React.FC = () => {
       try {
         const currentUser = await authService.getCurrentUser();
         if (!currentUser?.email) {
-          console.error("Invalid user session:", currentUser);
+          console.error("Invalid user session");
           throw new Error("Invalid or expired user session.");
         }
 
-        console.log("Logged in as:", currentUser.email);
         setUser(currentUser);
 
         const grievancesData = await grievanceService.getMyGrievances();
-        console.log(`Loaded ${grievancesData.length} grievances.`);
         setGrievances(grievancesData || []);
       } catch (err: any) {
         console.error("Error loading dashboard data:", err);

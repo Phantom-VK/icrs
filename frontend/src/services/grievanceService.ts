@@ -30,9 +30,7 @@ const allGrievancesRequests = new Map<string, Promise<{ content?: Grievance[] } 
 const grievanceService = {
   submit: async (data: GrievanceData) => {
     try {
-      console.log("Submitting grievance:", data);
       const response = await api.post("/grievances", data);
-      console.log("Grievance submitted successfully:", response.data);
       return response.data;
     } catch (error: any) {
       const message = getErrorMessage(error, "Failed to submit grievance.");
@@ -48,9 +46,7 @@ const grievanceService = {
 
     myGrievancesRequest = (async () => {
       try {
-        console.log("Fetching grievances of logged-in student...");
         const response = await api.get("/grievances/student/me");
-        console.log("Grievances fetched:", response.data);
         return sortGrievancesByLatest(response.data as Grievance[]);
       } catch (error: any) {
         const message = getErrorMessage(error, "Unable to fetch your grievances.");
@@ -66,7 +62,6 @@ const grievanceService = {
 
   getById: async (id: number) => {
     try {
-      console.log(`Fetching grievance with ID: ${id}`);
       const response = await api.get(`/grievances/${id}`);
       return response.data as Grievance;
     } catch (error: any) {
@@ -85,11 +80,9 @@ const grievanceService = {
 
     const request = (async () => {
       try {
-        console.log("Fetching all grievances...");
         const response = await api.get("/grievances", {
           params: { page, size, sortBy, direction },
         });
-        console.log("All grievances fetched:", response.data);
         return response.data as { content?: Grievance[] } | Grievance[];
       } catch (error: any) {
         const message = getErrorMessage(error, "Unable to fetch grievances.");
@@ -106,11 +99,9 @@ const grievanceService = {
 
   updateStatus: async (id: number, status: string) => {
     try {
-      console.log(`Updating grievance #${id} status to: ${status}`);
       const response = await api.patch(`/grievances/${id}/status`, null, {
         params: { status },
       });
-      console.log("Grievance status updated:", response.data);
       return response.data;
     } catch (error: any) {
       const message = getErrorMessage(error, "Unable to update grievance status.");

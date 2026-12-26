@@ -21,7 +21,6 @@ const authService = {
       };
 
       const response = await api.post("/auth/signup", payload);
-      console.log("Registration success:", response.data);
       return response.data;
     } catch (error: any) {
       const message = getErrorMessage(error, "Signup failed");
@@ -45,7 +44,6 @@ const authService = {
       localStorage.setItem("token", token);
       localStorage.setItem("tokenExpiry", String(Date.now() + expiryMs));
 
-      console.log("Token stored successfully:", token);
       return response.data;
     } catch (error: any) {
       const message = getErrorMessage(error, "Invalid credentials");
@@ -101,7 +99,6 @@ const authService = {
     localStorage.removeItem("token");
     localStorage.removeItem("tokenExpiry");
     localStorage.setItem("isLoggedIn", "false");
-    console.log("Logged out and cleared token");
   },
 };
 

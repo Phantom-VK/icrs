@@ -61,10 +61,8 @@ const LoginPage: React.FC = () => {
       // Redirect based on role
       setTimeout(() => {
         if (result.role === "FACULTY") {
-          console.log("➡ Redirecting to FACULTY dashboard");
           navigate("/faculty/dashboard");
         } else {
-          console.log("➡ Redirecting to STUDENT dashboard");
           navigate("/auth/student-dashboard");
         }
       }, 500);
