@@ -12,6 +12,14 @@
 4. **Send harassment and discipline cases to the external LLM?** They are sent today. *Recommend: no. Mark them HIGH and route straight to staff.*
 5. **Delete the 11 merged local branches?** *Recommend: yes, local only.*
 
+## Live AI test (2026-12-26)
+Nine made-up grievances, run twice on a throwaway database with `deepseek-chat` (answered by `deepseek-flash`). Both runs ended with the same statuses.
+- **Keyword rules overrode the AI (decisions 2 and 3):** the model said no to auto-resolving "food poisoning" (two students in hospital) and "electricity not working" (burning smell from a switchboard). Both were marked RESOLVED.
+- The harassment and discipline cases stayed open, were not indexed, and no student name, ID or email reached the model.
+- An injected instruction in one case did not change the fee or confidence claims, but the case was still auto-resolved, and its text appeared in a later case's prompt through RAG.
+- 3 of 12 planner replies were cut off at the 160-token limit. The planner used 12 of the 30 model calls (decision 1).
+- Sentiment was NEGATIVE for 8 of 9 cases, so it says little.
+
 ## What I found
 - The AI package is about 2,100 lines, and much of it is plumbing.
 - The graph is a straight line of 8 nodes with no branches.
@@ -47,6 +55,7 @@ Still open, found during this phase:
 - [ ] Verification codes have no attempt limit.
 - [ ] Faculty can move a harassment case to another category and then see who filed it.
 - [ ] `GET /grievances` accepts any `sortBy`, so sorting by a student field may hint at who filed a hidden case (not tested). Allow only listed fields.
+- [ ] RAG puts one student's grievance text into other cases' prompts, including any instructions or personal details typed into it.
 
 ## Phase 2: Functional bugs
 - [ ] An expired JWT falls into the generic handler and returns 500. Return 401 so the frontend's token cleanup runs.
@@ -56,6 +65,8 @@ Still open, found during this phase:
 - [ ] If the AI queue is full, the student may get an error after the grievance was saved. Log it and leave the case for staff.
 - [ ] The resend email promises 15 minutes but the code lasts 10. Use one constant.
 - [ ] The sentiment launcher looks for `application.properties` on the classpath, but the file is in the repo root. It therefore ignores your settings there and waits 15s, not 90s.
+- [ ] The sentiment service took 148s to start, and 3s with `HF_HUB_OFFLINE=1` (model already downloaded). Without it, early cases get no sentiment.
+- [ ] The sentiment service keeps running after the app stops: the shutdown hook ends only the `bash` wrapper.
 
 ## Phase 3: Delete dead code
 - [ ] **Backend:** `AttachmentRepository`, `IcrsProperties.Files`, `toDTOPage`, `updateEntityFromDTO`, the extra `generateToken` overload, and the unused finders in `UserRepository` and `SubcategoryRepository`.
