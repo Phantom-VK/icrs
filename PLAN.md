@@ -58,15 +58,24 @@ Still open, found during this phase:
 - [ ] RAG puts one student's grievance text into other cases' prompts, including any instructions or personal details typed into it.
 
 ## Phase 2: Functional bugs
-- [ ] An expired JWT falls into the generic handler and returns 500. Return 401 so the frontend's token cleanup runs.
-- [ ] `User.getUsername()` returns the email, so names in the UI and emails show addresses. Use `getDisplayName()`.
+- [x] An expired JWT falls into the generic handler and returns 500. Return 401 so the frontend's token cleanup runs.
+- [x] `User.getUsername()` returns the email, so names in the UI and emails show addresses. Use `getDisplayName()`.
 - [x] Updating a grievance without a category erases its category. Keep the existing one. (Done in Phase 1.)
-- [ ] RAG drops the comment summary for grievances found in the database (`RagService.map`). Replace author names with role labels in the same change, or restoring it sends names to the LLM.
-- [ ] If the AI queue is full, the student may get an error after the grievance was saved. Log it and leave the case for staff.
-- [ ] The resend email promises 15 minutes but the code lasts 10. Use one constant.
-- [ ] The sentiment launcher looks for `application.properties` on the classpath, but the file is in the repo root. It therefore ignores your settings there and waits 15s, not 90s.
-- [ ] The sentiment service took 148s to start, and 3s with `HF_HUB_OFFLINE=1` (model already downloaded). Without it, early cases get no sentiment.
-- [ ] The sentiment service keeps running after the app stops: the shutdown hook ends only the `bash` wrapper.
+- [x] RAG drops the comment summary for grievances found in the database (`RagService.map`). Replace author names with role labels in the same change, or restoring it sends names to the LLM.
+- [x] If the AI queue is full, the student may get an error after the grievance was saved. Log it and leave the case for staff.
+- [x] The resend email promises 15 minutes but the code lasts 10. Use one constant.
+- [x] The sentiment launcher looks for `application.properties` on the classpath, but the file is in the repo root. It therefore ignores your settings there and waits 15s, not 90s.
+- [x] The sentiment service took 148s to start, and 3s with `HF_HUB_OFFLINE=1` (model already downloaded). Without it, early cases get no sentiment.
+- [x] The sentiment service keeps running after the app stops: the shutdown hook ends only the `bash` wrapper.
+
+Done 2026-12-26 on `vikram/fix/phase-2-bugs`; 15 end-to-end checks passed with a throwaway database and a fake model.
+The sentiment cache check has its own test, not run by Gradle: `.venv/bin/python -m unittest test_model_cache` in the service folder.
+
+Still open, found during this phase:
+- [ ] The policy context sends the assigned staff member's email address to the LLM. Fix it in Phase 4.
+- [ ] Restored comment notes carry resolved cases' comment text into other cases' prompts, including anything typed there.
+- [ ] Vectors indexed earlier still store author names until re-indexed. Cases in the database no longer read them.
+- [ ] The frontend drops a rejected token but stays on the page: the redirect in `apiClient.ts` is commented out (Phase 7).
 
 ## Phase 3: Delete dead code
 - [ ] **Backend:** `AttachmentRepository`, `IcrsProperties.Files`, `toDTOPage`, `updateEntityFromDTO`, the extra `generateToken` overload, and the unused finders in `UserRepository` and `SubcategoryRepository`.
