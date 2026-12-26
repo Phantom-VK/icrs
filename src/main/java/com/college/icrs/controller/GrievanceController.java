@@ -12,6 +12,7 @@ import com.college.icrs.model.User;
 import com.college.icrs.service.GrievanceService;
 import com.college.icrs.utils.GrievanceMapper;
 import jakarta.validation.Valid;
+import org.springframework.core.task.TaskRejectedException;
 import org.springframework.data.domain.*;
 import org.springframework.http.*;
 import org.springframework.security.core.Authentication;
@@ -50,7 +51,14 @@ public class GrievanceController {
                 "subcategoryId", grievanceDTO.getSubcategoryId()));
         Grievance grievance = grievanceRequestAssembler.toEntity(grievanceDTO);
         Grievance createdGrievance = grievanceService.createGrievance(grievance, user.getId());
-        agenticAiService.processNewGrievanceAsync(createdGrievance.getId());
+        try {
+            agenticAiService.processNewGrievanceAsync(createdGrievance.getId());
+        } catch (TaskRejectedException e) {
+            // The grievance is already saved; failing the request would only invite a duplicate submission.
+            log.warn(IcrsLog.event("ai.workflow.rejected",
+                    "grievanceId", createdGrievance.getId(),
+                    "reason", "queue-full"), e);
+        }
         log.info(IcrsLog.event("grievance.submit.persisted",
                 "grievanceId", createdGrievance.getId(),
                 "status", createdGrievance.getStatus(),
