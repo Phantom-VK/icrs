@@ -20,7 +20,7 @@ public class JwtService {
     private String secretKey;
 
     @Value("${security.jwt.expiration-time}")
-    private long jwtExpiration; // e.g. 86400000 = 24h
+    private long jwtExpiration;
 
 
     public String extractUsername(String token) {
@@ -48,10 +48,8 @@ public class JwtService {
 
     private String resolveSubject(UserDetails userDetails) {
         if (userDetails instanceof com.college.icrs.model.User user) {
-            // Always use the email field for token identity
             return user.getEmail();
         }
-        // Fallback (should never happen unless another UserDetails type is used)
         return userDetails.getUsername();
     }
 

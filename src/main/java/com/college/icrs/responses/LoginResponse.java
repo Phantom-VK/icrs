@@ -8,9 +8,9 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class LoginResponse {
-    private String token;      // JWT token
-    private long expiresIn;// Token expiration time (ms)
+    private String token;
+    private long expiresIn;
     private String role;
-    private String username;  // optional but useful
+    private String username;
     private String email;
 }
