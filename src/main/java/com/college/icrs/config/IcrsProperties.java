@@ -14,12 +14,19 @@ public class IcrsProperties {
     private final Cors cors = new Cors();
     private final Files files = new Files();
     private final Ai ai = new Ai();
+    private final Seed seed = new Seed();
 
     @Setter
     @Getter
     public static class Cors {
         private List<String> allowedOrigins = new ArrayList<>();
 
+    }
+
+    @Setter
+    @Getter
+    public static class Seed {
+        private String staffPassword = "";
     }
 
     @Setter

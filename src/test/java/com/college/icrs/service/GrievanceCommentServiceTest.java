@@ -14,7 +14,6 @@ import com.college.icrs.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
 import java.util.Optional;
@@ -32,14 +31,14 @@ class GrievanceCommentServiceTest {
 
     private final UserRepository userRepository = mock(UserRepository.class);
     private final CommentRepository commentRepository = mock(CommentRepository.class);
-    private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
+    private final SystemAccountService systemAccountService = mock(SystemAccountService.class);
     private final GrievanceNotificationService grievanceNotificationService = mock(GrievanceNotificationService.class);
     private final EmbeddingService embeddingService = mock(EmbeddingService.class);
 
     private final GrievanceCommentService service = new GrievanceCommentService(
             userRepository,
             commentRepository,
-            passwordEncoder,
+            systemAccountService,
             grievanceNotificationService,
             embeddingService
     );
